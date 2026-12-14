@@ -1,0 +1,8 @@
+E:\STB 2 DEEPSEEK WORKPLACE CLSTHA\STRATA-Modules-setup\Launcher\src\helpers\UninstallModel\bin\Release\net48\Strata卸载模型.exe.config
+E:\STB 2 DEEPSEEK WORKPLACE CLSTHA\STRATA-Modules-setup\Launcher\src\helpers\UninstallModel\bin\Release\net48\Strata卸载模型.exe
+E:\STB 2 DEEPSEEK WORKPLACE CLSTHA\STRATA-Modules-setup\Launcher\src\helpers\UninstallModel\bin\Release\net48\Strata卸载模型.pdb
+E:\STB 2 DEEPSEEK WORKPLACE CLSTHA\STRATA-Modules-setup\Launcher\src\helpers\UninstallModel\obj\Release\net48\UninstallModel.csproj.AssemblyReference.cache
+E:\STB 2 DEEPSEEK WORKPLACE CLSTHA\STRATA-Modules-setup\Launcher\src\helpers\UninstallModel\obj\Release\net48\UninstallModel.GeneratedMSBuildEditorConfig.editorconfig
+E:\STB 2 DEEPSEEK WORKPLACE CLSTHA\STRATA-Modules-setup\Launcher\src\helpers\UninstallModel\obj\Release\net48\UninstallModel.csproj.CoreCompileInputs.cache
+E:\STB 2 DEEPSEEK WORKPLACE CLSTHA\STRATA-Modules-setup\Launcher\src\helpers\UninstallModel\obj\Release\net48\Strata卸载模型.exe
+E:\STB 2 DEEPSEEK WORKPLACE CLSTHA\STRATA-Modules-setup\Launcher\src\helpers\UninstallModel\obj\Release\net48\Strata卸载模型.pdb

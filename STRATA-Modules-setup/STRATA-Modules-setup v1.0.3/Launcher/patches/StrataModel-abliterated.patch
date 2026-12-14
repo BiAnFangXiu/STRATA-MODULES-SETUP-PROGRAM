@@ -1,0 +1,833 @@
+--- reference/StrataModel.original-decompiled.cs
++++ src/StrataModel/StrataModel.cs
+@@ -1,4 +1,4 @@
+-using System;
++﻿using System;
+ using System.Collections.Generic;
+ using System.Diagnostics;
+ using System.Drawing;
+@@ -24,7 +24,6 @@
+ [assembly: RuntimeCompatibility(WrapNonExceptionThrows = true)]
+ [assembly: TargetFramework(".NETFramework,Version=v4.8", FrameworkDisplayName = ".NET Framework 4.8")]
+ [assembly: AssemblyVersion("0.0.0.0")]
+-[module: RefSafetyRules(11)]
+ namespace Microsoft.CodeAnalysis
+ {
+ 	[CompilerGenerated]
+@@ -56,6 +55,8 @@
+ 
+ 	public string ModelName = "";
+ 
++	public string DisplayName = "";
++
+ 	public string Arch = "";
+ 
+ 	public string Exe = "";
+@@ -107,6 +108,8 @@
+ 	private static readonly Regex ReLog = new Regex("\"log\"\\s*:\\s*\"((?:\\\\.|[^\"\\\\])*)\"");
+ 
+ 	private static readonly Regex ReModelName = new Regex("\"model_name\"\\s*:\\s*\"([^\"]*)\"");
++
++	private static readonly Regex ReDisplayName = new Regex("\"display_name\"\\s*:\\s*\"((?:\\\\.|[^\"\\\\])*)\"");
+ 
+ 	private static readonly Regex ReArch = new Regex("\"arch\"\\s*:\\s*\"([^\"]*)\"");
+ 
+@@ -441,6 +444,7 @@
+ 				}
+ 				strataConfig.Log = Unescape(ReLog.Match(input));
+ 				strataConfig.ModelName = ReModelName.Match(input).Groups[1].Value;
++				strataConfig.DisplayName = Unescape(ReDisplayName.Match(input));
+ 				strataConfig.Arch = ReArch.Match(input).Groups[1].Value;
+ 				strataConfig.Exe = Unescape(ReExe.Match(input));
+ 				strataConfig.Native = Unescape(ReNative.Match(input));
+@@ -1707,8 +1711,9 @@
+ 		}
+ 		foreach (StrataConfig value2 in sortedDictionary.Values)
+ 		{
+-			string raw = ((value2.ModelName.Length > 0) ? value2.ModelName : value2.Key);
+-			ModelInfo modelInfo = new ModelInfo(value2.Key, Prettify(raw), SpecOf(value2), "http://127.0.0.1:" + value2.Port + "/v1", value2.Port, "自动", BriefOf(value2), FindBat(value2));
++			string raw = ((value2.DisplayName.Length > 0) ? value2.DisplayName : ((value2.ModelName.Length > 0) ? value2.ModelName : value2.Key));
++			string shownName = ((value2.DisplayName.Length > 0) ? value2.DisplayName : Prettify(raw));
++			ModelInfo modelInfo = new ModelInfo(value2.Key, shownName, SpecOf(value2), "http://127.0.0.1:" + value2.Port + "/v1", value2.Port, "自动", BriefOf(value2), FindBat(value2));
+ 			modelInfo.ConfigPath = value2.Path;
+ 			modelInfo.LogPath = value2.Log;
+ 			All.Add(modelInfo);
+@@ -1773,7 +1778,7 @@
+ 		return ((int)v).ToString();
+ 	}
+ 
+-	private static string Prettify(string raw)
++	public static string Prettify(string raw)
+ 	{
+ 		if (string.IsNullOrEmpty(raw))
+ 		{
+@@ -3679,6 +3684,8 @@
+ 
+ 	public string ModelName;
+ 
++	public string DisplayName;
++
+ 	public string ModelRef;
+ }
+ internal static class ModelSupport
+@@ -3712,6 +3719,7 @@
+ 							Port = (int)Num(text, "port"),
+ 							Log = Str(plain, "log"),
+ 							ModelName = Str(plain, "model_name"),
++							DisplayName = Str(plain, "display_name"),
+ 							ModelRef = text2
+ 						};
+ 					}
+@@ -3877,6 +3885,84 @@
+ 		}
+ 	}
+ }
++internal sealed class NameDialog : Form
++{
++	private readonly TextBox _box;
++
++	public string ModelName
++	{
++		get
++		{
++			return (_box.Text ?? "").Trim();
++		}
++	}
++
++	public NameDialog(string title, string label, string initial)
++	{
++		Text = title;
++		ClientSize = new Size(Theme.Px(460), Theme.Px(170));
++		FormBorderStyle = FormBorderStyle.FixedDialog;
++		MaximizeBox = false;
++		MinimizeBox = false;
++		StartPosition = FormStartPosition.CenterParent;
++		BackColor = Theme.Bg;
++		Font = Theme.Ui;
++		Label label2 = new Label();
++		label2.Text = label;
++		label2.ForeColor = Theme.Text;
++		label2.BackColor = Theme.Bg;
++		label2.AutoSize = false;
++		label2.SetBounds(Theme.Px(20), Theme.Px(16), Theme.Px(420), Theme.Px(22));
++		_box = new TextBox();
++		_box.Text = initial ?? "";
++		_box.BackColor = Theme.CardAlt;
++		_box.ForeColor = Theme.Text;
++		_box.BorderStyle = BorderStyle.FixedSingle;
++		_box.SetBounds(Theme.Px(20), Theme.Px(44), Theme.Px(420), Theme.Px(26));
++		FlatButton ok = new FlatButton();
++		ok.Text = "确定";
++		ok.Kind = ButtonKind.Primary;
++		ok.Click += (object s, EventArgs e) =>
++		{
++			DialogResult = DialogResult.OK;
++			Close();
++		};
++		FlatButton cancel = new FlatButton();
++		cancel.Text = "取消";
++		cancel.Kind = ButtonKind.Ghost;
++		cancel.Click += (object s, EventArgs e) =>
++		{
++			DialogResult = DialogResult.Cancel;
++			Close();
++		};
++		ok.SetBounds(Theme.Px(340), Theme.Px(120), Theme.Px(100), Theme.Px(34));
++		cancel.SetBounds(Theme.Px(230), Theme.Px(120), Theme.Px(100), Theme.Px(34));
++		Controls.Add(label2);
++		Controls.Add(_box);
++		Controls.Add(ok);
++		Controls.Add(cancel);
++		Shown += (object s, EventArgs e) =>
++		{
++			_box.Focus();
++			_box.SelectAll();
++		};
++		_box.KeyDown += (object s, KeyEventArgs e) =>
++		{
++			if (e.KeyCode == Keys.Enter)
++			{
++				e.Handled = true;
++				DialogResult = DialogResult.OK;
++				Close();
++			}
++			else if (e.KeyCode == Keys.Escape)
++			{
++				e.Handled = true;
++				DialogResult = DialogResult.Cancel;
++				Close();
++			}
++		};
++	}
++}
+ internal sealed class GgufInfo
+ {
+ 	public string Path;
+@@ -3890,6 +3976,8 @@
+ 	public bool HasVision;
+ 
+ 	public string MmprojPath = "";
++
++	public bool HasPle;
+ }
+ internal static class ConfigGen
+ {
+@@ -3907,7 +3995,7 @@
+ 				return ggufInfo;
+ 			}
+ 			binaryReader.ReadUInt32();
+-			binaryReader.ReadInt64();
++			long numTensors = binaryReader.ReadInt64();
+ 			long num = binaryReader.ReadInt64();
+ 			for (long num2 = 0L; num2 < num; num2++)
+ 			{
+@@ -3925,6 +4013,24 @@
+ 				else if (text.EndsWith(".context_length", StringComparison.Ordinal) && obj is long)
+ 				{
+ 					ggufInfo.ContextTokens = (long)obj;
++				}
++			}
++			if (numTensors > 0 && numTensors < 1000000)
++			{
++				for (long ti = 0L; ti < numTensors; ti++)
++				{
++					string tensorName = ReadString(binaryReader);
++					uint nd = binaryReader.ReadUInt32();
++					for (uint di = 0u; di < nd; di++)
++					{
++						binaryReader.ReadUInt64();
++					}
++					binaryReader.ReadUInt32();
++					binaryReader.ReadUInt64();
++					if (tensorName == "per_layer_token_embd.weight")
++					{
++						ggufInfo.HasPle = true;
++					}
+ 				}
+ 			}
+ 		}
+@@ -4006,6 +4112,237 @@
+ 		}
+ 	}
+ 
++	public static bool HasTensorName(string path, string want)
++	{
++		try
++		{
++			using FileStream input = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
++			using BinaryReader binaryReader = new BinaryReader(input);
++			if (Encoding.ASCII.GetString(binaryReader.ReadBytes(4)) != "GGUF")
++			{
++				return false;
++			}
++			binaryReader.ReadUInt32();
++			long nt = binaryReader.ReadInt64();
++			long nkv = binaryReader.ReadInt64();
++			for (long i = 0L; i < nkv; i++)
++			{
++				ReadString(binaryReader);
++				uint t = binaryReader.ReadUInt32();
++				ReadValue(binaryReader, t, 0);
++			}
++			if (nt < 0 || nt > 1000000)
++			{
++				return false;
++			}
++			for (long i = 0L; i < nt; i++)
++			{
++				string name = ReadString(binaryReader);
++				uint nd = binaryReader.ReadUInt32();
++				for (uint d = 0u; d < nd; d++)
++				{
++					binaryReader.ReadUInt64();
++				}
++				binaryReader.ReadUInt32();
++				binaryReader.ReadUInt64();
++				if (name == want)
++				{
++					return true;
++				}
++			}
++		}
++		catch
++		{
++		}
++		return false;
++	}
++
++	private static string GroupPrefix(string path)
++	{
++		string name = Path.GetFileName(path);
++		int n = name.LastIndexOf("-of-", StringComparison.OrdinalIgnoreCase);
++		if (n > 1)
++		{
++			int k = name.LastIndexOf('-', n - 1);
++			if (k > 1)
++			{
++				return name.Substring(0, k);
++			}
++		}
++		return name;
++	}
++
++	public static string FindPleShard(string gguf)
++	{
++		try
++		{
++			string dir = Path.GetDirectoryName(gguf);
++			string prefix = GroupPrefix(gguf);
++			foreach (string f in Directory.GetFiles(dir, "*.gguf"))
++			{
++				if (string.Equals(f, gguf, StringComparison.OrdinalIgnoreCase))
++				{
++					continue;
++				}
++				if (Path.GetFileName(f).StartsWith("mmproj", StringComparison.OrdinalIgnoreCase))
++				{
++					continue;
++				}
++				if (!string.Equals(GroupPrefix(f), prefix, StringComparison.OrdinalIgnoreCase))
++				{
++					continue;
++				}
++				if (HasTensorName(f, "per_layer_token_embd.weight"))
++				{
++					return f;
++				}
++			}
++		}
++		catch
++		{
++		}
++		return "";
++	}
++
++	public static string FindDataRoot(string gguf)
++	{
++		try
++		{
++			string cur = Path.GetDirectoryName(Path.GetFullPath(gguf));
++			for (int i = 0; i < 6 && !string.IsNullOrEmpty(cur); i++)
++			{
++				if (string.Equals(Path.GetFileName(cur), "models", StringComparison.OrdinalIgnoreCase))
++				{
++					return Path.GetDirectoryName(cur);
++				}
++				cur = Path.GetDirectoryName(cur);
++			}
++		}
++		catch
++		{
++		}
++		try
++		{
++			string s = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Strata", "settings.json");
++			if (File.Exists(s))
++			{
++				string text = File.ReadAllText(s, Encoding.UTF8);
++				Match m = Regex.Match(text, "\"data_dir\"\\s*:\\s*\"((?:\\\\.|[^\"\\\\])*)\"");
++				if (m.Success)
++				{
++					string v = Regex.Unescape(m.Groups[1].Value);
++					if (v.Length > 0)
++					{
++						return v;
++					}
++				}
++			}
++		}
++		catch
++		{
++		}
++		return "";
++	}
++
++	public static string FindPack(string gguf)
++	{
++		try
++		{
++			string root = FindDataRoot(gguf);
++			if (root.Length == 0)
++			{
++				return "";
++			}
++			string packs = Path.Combine(root, "packs");
++			if (!Directory.Exists(packs))
++			{
++				return "";
++			}
++			string shardName = Path.GetFileName(gguf);
++			string best = "";
++			DateTime bestTime = DateTime.MinValue;
++			foreach (string dir in Directory.GetDirectories(packs))
++			{
++				bool hit = false;
++				foreach (string fn in new string[4] { "native_experts.txt", "compat-bf16.json", "conversions.json", "index.txt" })
++				{
++					string p = Path.Combine(dir, fn);
++					if (!File.Exists(p))
++					{
++						continue;
++					}
++					try
++					{
++						if (File.ReadAllText(p, Encoding.UTF8).IndexOf(shardName, StringComparison.OrdinalIgnoreCase) >= 0)
++						{
++							hit = true;
++							break;
++						}
++					}
++					catch
++					{
++					}
++				}
++				if (hit)
++				{
++					DateTime t = Directory.GetLastWriteTime(dir);
++					if (best.Length == 0 || t > bestTime)
++					{
++						best = dir;
++						bestTime = t;
++					}
++				}
++			}
++			return best;
++		}
++		catch
++		{
++			return "";
++		}
++	}
++
++	public static bool SetDisplayName(string configPath, string name)
++	{
++		try
++		{
++			if (string.IsNullOrEmpty(configPath) || !File.Exists(configPath))
++			{
++				return false;
++			}
++			string text = File.ReadAllText(configPath, Encoding.UTF8);
++			string esc = J(name);
++			Match m = Regex.Match(text, "\"display_name\"\\s*:\\s*\"(?:\\\\.|[^\"\\\\])*\"");
++			if (m.Success)
++			{
++				text = text.Substring(0, m.Index) + "\"display_name\": " + esc + text.Substring(m.Index + m.Length);
++			}
++			else
++			{
++				Match m2 = Regex.Match(text, "\"model_name\"\\s*:\\s*\"(?:\\\\.|[^\"\\\\])*\"");
++				if (m2.Success)
++				{
++					text = text.Substring(0, m2.Index) + m2.Value + ",\n \"display_name\": " + esc + text.Substring(m2.Index + m2.Length);
++				}
++				else
++				{
++					Match m3 = Regex.Match(text, "\\{");
++					if (!m3.Success)
++					{
++						return false;
++					}
++					text = text.Insert(m3.Index + 1, "\n \"display_name\": " + esc + ",");
++				}
++			}
++			File.Copy(configPath, configPath + ".bak-" + DateTime.Now.ToString("yyyyMMdd-HHmmss"), overwrite: true);
++			File.WriteAllText(configPath, text, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
++			return true;
++		}
++		catch
++		{
++			return false;
++		}
++	}
++
+ 	public static string Slug(string name)
+ 	{
+ 		string text = (name ?? "").ToLowerInvariant();
+@@ -4138,6 +4475,11 @@
+ 		string text = File.ReadAllText(templatePath);
+ 		StringBuilder stringBuilder = new StringBuilder();
+ 		notes = "";
++		if (string.IsNullOrEmpty(displayName))
++		{
++			displayName = ((g.Name.Length > 0) ? g.Name : Path.GetFileNameWithoutExtension(g.Path));
++		}
++		displayName = displayName.Trim();
+ 		string text2 = Slug(displayName);
+ 		string s = Path.Combine(Strata.StrataDir, "strata-" + text2 + ".log");
+ 		string text3 = ((g.Arch.Length > 0) ? g.Arch : Str(text, "arch"));
+@@ -4160,23 +4502,86 @@
+ 		{
+ 			num = 262144L;
+ 		}
++		bool qwen4 = text3.StartsWith("qwen4", StringComparison.OrdinalIgnoreCase);
+ 		string s2 = Str(text, "exe");
+-		if (text3.StartsWith("qwen4", StringComparison.OrdinalIgnoreCase) && Directory.Exists(Path.Combine(Strata.StrataDir, "engine-qwen4-v173")))
+-		{
+-			s2 = Path.Combine(Strata.StrataDir, "engine-qwen4-v173\\strata.exe");
++		if (qwen4)
++		{
++			string qwen4Engine = Path.Combine(Strata.StrataDir, "engine-qwen4-v173\\strata.exe");
++			if (File.Exists(qwen4Engine))
++			{
++				s2 = qwen4Engine;
++			}
+ 		}
+ 		List<string> list = new List<string>();
+-		list.Add("--native");
+-		list.Add(g.Path);
+-		list.Add("--max-context");
+-		list.Add(num.ToString(CultureInfo.InvariantCulture));
+-		list.Add("--prefill");
+-		list.Add("auto");
+-		list.Add("--mtp");
+-		list.Add("0");
+-		if (g.HasVision)
+-		{
+-			list.Add("--vision");
++		string pack = "";
++		if (qwen4)
++		{
++			pack = FindPack(g.Path);
++			string ple = FindPleShard(g.Path);
++			if (pack.Length == 0)
++			{
++				notes += "没有找到引用这个 GGUF 的 pack（" + FindDataRoot(g.Path) + "\\packs），配置里没有 --pack，生成后请补上；";
++			}
++			if (ple.Length == 0)
++			{
++				notes += "没有在同目录找到装 per_layer_token_embd.weight 的分片，配置里没有 --ple-gguf；";
++			}
++			list.Add("--pack");
++			list.Add(pack);
++			list.Add("--native");
++			list.Add(g.Path);
++			if (ple.Length > 0)
++			{
++				list.Add("--ple-gguf");
++				list.Add(ple);
++				list.Add("--ple-io");
++				list.Add("direct");
++			}
++			list.Add("--max-context");
++			list.Add(num.ToString(CultureInfo.InvariantCulture));
++			list.Add("--kv");
++			list.Add("q4_0");
++			if (num > 32768)
++			{
++				list.Add("--kv-resident");
++				list.Add("32768");
++			}
++			list.Add("--conversation-cache-mib");
++			list.Add("8192");
++			list.Add("--conversation-spill-mib");
++			list.Add("0");
++			list.Add("--prefill");
++			list.Add("auto");
++			string profile = Path.Combine(Strata.StrataDir, "data\\expert-profile-qwen4.bin");
++			list.Add("--expert-profile");
++			list.Add(profile);
++			list.Add("--expert-profile-save");
++			list.Add(profile);
++			list.Add("--expert-cache");
++			list.Add("auto");
++			list.Add("--spec");
++			list.Add("4");
++			list.Add("--spec-min-p");
++			list.Add("0.5");
++			if (g.HasVision)
++			{
++				list.Add("--vision");
++			}
++		}
++		else
++		{
++			list.Add("--native");
++			list.Add(g.Path);
++			list.Add("--max-context");
++			list.Add(num.ToString(CultureInfo.InvariantCulture));
++			list.Add("--prefill");
++			list.Add("auto");
++			list.Add("--mtp");
++			list.Add("0");
++			if (g.HasVision)
++			{
++				list.Add("--vision");
++			}
+ 		}
+ 		stringBuilder.Append("{\n");
+ 		stringBuilder.Append(" \"exe\": ").Append(J(s2)).Append(",\n");
+@@ -4219,6 +4624,8 @@
+ 		}
+ 		stringBuilder.Append(" \"cwd\": ").Append(J(text5)).Append(",\n");
+ 		stringBuilder.Append(" \"model_name\": ").Append(J(text2)).Append(",\n");
++		stringBuilder.Append(" \"display_name\": ").Append(J(displayName)).Append(",\n");
++		stringBuilder.Append(" \"aliases\": [").Append(J(displayName)).Append("],\n");
+ 		stringBuilder.Append(" \"arch\": ").Append(J(text3)).Append(",\n");
+ 		stringBuilder.Append(" \"log\": ").Append(J(s)).Append(",\n");
+ 		stringBuilder.Append(" \"port\": ").Append(port).Append(",\n");
+@@ -4234,14 +4641,34 @@
+ 			.Trim();
+ 		stringBuilder.Append(" \"lib_dirs\": [").Append(value).Append("]");
+ 		string text9 = Str(text, "tokenizer");
+-		if (text9.Length > 0 && Directory.Exists(text9) && string.Equals(Str(text, "arch"), g.Arch, StringComparison.OrdinalIgnoreCase))
++		if (qwen4 && pack.Length > 0)
++		{
++			string packTok = Path.Combine(pack, "tokenizer");
++			if (Directory.Exists(packTok))
++			{
++				text9 = packTok;
++				notes += "tokenizer 用 pack 里的；";
++			}
++		}
++		if (text9.Length > 0 && Directory.Exists(text9) && (qwen4 || string.Equals(Str(text, "arch"), g.Arch, StringComparison.OrdinalIgnoreCase)))
+ 		{
+ 			stringBuilder.Append(",\n \"tokenizer\": ").Append(J(text9));
+-			notes += "tokenizer 沿用模板（同 arch）；";
++			if (!qwen4)
++			{
++				notes += "tokenizer 沿用模板（同 arch）；";
++			}
+ 		}
+ 		if (g.HasVision)
+ 		{
+ 			string s3 = Path.Combine(Strata.StrataDir, "engine-cuda12\\strata-vision.exe");
++			if (qwen4)
++			{
++				string qwen4Vision = Path.Combine(Strata.StrataDir, "engine-qwen4-v173\\strata-vision.exe");
++				if (File.Exists(qwen4Vision))
++				{
++					s3 = qwen4Vision;
++				}
++			}
+ 			stringBuilder.Append(",\n \"vision\": {\n");
+ 			stringBuilder.Append("  \"exe\": ").Append(J(s3)).Append(",\n");
+ 			stringBuilder.Append("  \"mmproj\": ").Append(J(g.MmprojPath)).Append(",\n");
+@@ -4407,6 +4834,8 @@
+ 
+ 	private FlatButton _btnPick;
+ 
++	private FlatButton _btnRename;
++
+ 	private FlatButton _btnApi;
+ 
+ 	private FlatButton _btnDel;
+@@ -4598,6 +5027,14 @@
+ 		{
+ 			OnPickFolder();
+ 		};
++		_btnRename = new FlatButton();
++		_btnRename.Text = "重命名";
++		_btnRename.Kind = ButtonKind.Ghost;
++		_btnRename.Corner = 7;
++		_btnRename.Click += (object param0, EventArgs param1) =>
++		{
++			OnRenameModel();
++		};
+ 		_btnDel = new FlatButton();
+ 		_btnDel.Text = "删除";
+ 		_btnDel.Kind = ButtonKind.Ghost;
+@@ -4630,6 +5067,7 @@
+ 		};
+ 		_modelCard.Controls.Add(_btnRefresh);
+ 		_modelCard.Controls.Add(_btnPick);
++		_modelCard.Controls.Add(_btnRename);
+ 		_modelCard.Controls.Add(_btnDel);
+ 		_lblEmpty = new Label();
+ 		_lblEmpty.Text = "模型列表是空的\n（内置模型被移除过，或全部删掉了）";
+@@ -4879,9 +5317,10 @@
+ 		}
+ 		_modelCard.SetBounds(num7, num10, num2, num15);
+ 		int num16 = num2 - P(12);
+-		_btnDel.SetBounds(num16 - P(52), P(13), P(52), P(26));
+-		_btnRefresh.SetBounds(num16 - P(52) - P(56), P(13), P(52), P(26));
+-		_btnPick.SetBounds(num16 - P(52) - P(56) - P(80), P(13), P(76), P(26));
++		_btnDel.SetBounds(num16 - P(40), P(13), P(40), P(26));
++		_btnRefresh.SetBounds(num16 - P(40) - P(44), P(13), P(40), P(26));
++		_btnRename.SetBounds(num16 - P(40) - P(44) - P(52), P(13), P(48), P(26));
++		_btnPick.SetBounds(num16 - P(40) - P(44) - P(52) - P(64), P(13), P(60), P(26));
+ 		_models.SetBounds(P(12), P(46), num2 - P(24), num15 - P(58));
+ 		bool flag = _models.Items.Count == 0;
+ 		_lblEmpty.Visible = flag;
+@@ -6069,15 +6508,77 @@
+ 		{
+ 		}
+ 		foundModel.Shards = 1;
+-		TryAddModel(foundModel);
+-	}
+-
+-	private void TryAddModel(FoundModel fm)
++		TryAddModel(foundModel, null);
++	}
++
++	private static string DefaultNameOf(FoundModel fm, ModelConfig mc)
++	{
++		if (mc != null && !string.IsNullOrEmpty(mc.DisplayName))
++		{
++			return mc.DisplayName;
++		}
++		if (mc != null && !string.IsNullOrEmpty(mc.ModelName))
++		{
++			return Strata.Prettify(mc.ModelName);
++		}
++		return Strata.Prettify(fm.Name);
++	}
++
++	private void OnRenameModel()
++	{
++		if (!(_models.SelectedItem is ModelInfo modelInfo))
++		{
++			return;
++		}
++		using NameDialog nameDialog = new NameDialog("重命名模型", "模型名称（可以自由填写，空格、连字符、中文都可以）", modelInfo.Name);
++		if (nameDialog.ShowDialog(this) != DialogResult.OK)
++		{
++			return;
++		}
++		string text = nameDialog.ModelName;
++		if (text.Length == 0)
++		{
++			MessageBox.Show(this, "名称不能为空。", "重命名模型", MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
++			return;
++		}
++		bool flag = false;
++		if (!string.IsNullOrEmpty(modelInfo.ConfigPath) && File.Exists(modelInfo.ConfigPath))
++		{
++			flag = ConfigGen.SetDisplayName(modelInfo.ConfigPath, text);
++		}
++		modelInfo.Name = text;
++		if (modelInfo.Removable)
++		{
++			SaveAddedModels();
++		}
++		_models.Refresh();
++		if (flag)
++		{
++			AppendConsole("[重命名] " + text + "（已写入配置 " + Path.GetFileName(modelInfo.ConfigPath) + " 的 display_name）", Theme.Ok);
++			AppendLog("重命名模型：" + text);
++		}
++		else
++		{
++			AppendConsole("[重命名] " + text + "（配置文件不存在或写入失败，只在本次列表生效）", Theme.Warn);
++			AppendLog("重命名模型（未持久化）：" + text);
++		}
++	}
++
++	private void TryAddModel(FoundModel fm, string wantedName)
+ 	{
+ 		AppendConsole("");
+ 		AppendConsole("══ 校验模型：" + fm.Name + " ══", Theme.Accent);
+ 		AppendConsole("│ " + fm.Path + "   " + fm.SizeText, Theme.ConsoleDim);
++		if (wantedName == null)
++		{
++			wantedName = "";
++		}
++		wantedName = wantedName.Trim();
+ 		ModelConfig modelConfig = ModelSupport.Find(fm);
++		if (wantedName.Length == 0)
++		{
++			wantedName = DefaultNameOf(fm, modelConfig);
++		}
+ 		if (modelConfig == null)
+ 		{
+ 			AppendConsole("[未找到配置] " + fm.Name + "：" + Strata.StrataDir + "\\strata-*.json 里没有引用它的配置。", Theme.Warn);
+@@ -6096,8 +6597,27 @@
+ 				return;
+ 			}
+ 			int port = ConfigGen.FreePort(8090);
+-			string contents = ConfigGen.Generate(text, ggufInfo, fm.Name, port, out var notes);
+-			string text2 = Path.Combine(Strata.StrataDir, "strata-" + ConfigGen.Slug(fm.Name) + ".json");
++			string contents = ConfigGen.Generate(text, ggufInfo, wantedName, port, out var notes);
++			string basePath = Path.Combine(Strata.StrataDir, "strata-" + ConfigGen.Slug(wantedName));
++			string text2 = basePath + ".json";
++			int suffix = 1;
++			while (File.Exists(text2))
++			{
++				string existing = "";
++				try
++				{
++					existing = File.ReadAllText(text2, Encoding.UTF8);
++				}
++				catch
++				{
++				}
++				if (existing.IndexOf(Path.GetFileName(fm.File), StringComparison.OrdinalIgnoreCase) >= 0)
++				{
++					break;
++				}
++				suffix++;
++				text2 = basePath + "-" + suffix + ".json";
++			}
+ 			try
+ 			{
+ 				Directory.CreateDirectory(Strata.StrataDir);
+@@ -6133,12 +6653,33 @@
+ 				return;
+ 			}
+ 		}
++		string shownName = ((modelConfig.DisplayName.Length > 0) ? modelConfig.DisplayName : Strata.Prettify((modelConfig.ModelName.Length > 0) ? modelConfig.ModelName : fm.Name));
++		if (wantedName.Length > 0 && !string.Equals(wantedName, shownName, StringComparison.Ordinal) && !string.IsNullOrEmpty(modelConfig.Path) && File.Exists(modelConfig.Path))
++		{
++			if (ConfigGen.SetDisplayName(modelConfig.Path, wantedName))
++			{
++				modelConfig.DisplayName = wantedName;
++				shownName = wantedName;
++				AppendConsole("│ 显示名称：" + wantedName, Theme.Ok);
++			}
++		}
+ 		foreach (ModelInfo item in Strata.All)
+ 		{
+ 			if (string.Equals(item.ConfigPath, modelConfig.Path, StringComparison.OrdinalIgnoreCase))
+ 			{
+-				AppendConsole("[已在列表] " + fm.Name + " 对应 " + Path.GetFileName(modelConfig.Path) + "，无需重复添加。", Theme.Warn);
+-				AppendLog("已在列表：" + fm.Name);
++				if (!string.Equals(item.Name, shownName, StringComparison.Ordinal))
++				{
++					item.Name = shownName;
++					SaveAddedModels();
++					_models.Invalidate();
++					AppendConsole("[已重命名] " + shownName + " 对应 " + Path.GetFileName(modelConfig.Path), Theme.Ok);
++					AppendLog("重命名模型：" + shownName);
++				}
++				else
++				{
++					AppendConsole("[已在列表] " + fm.Name + " 对应 " + Path.GetFileName(modelConfig.Path) + "，无需重复添加。", Theme.Warn);
++					AppendLog("已在列表：" + fm.Name);
++				}
+ 				return;
+ 			}
+ 		}
+@@ -6151,7 +6692,7 @@
+ 				return;
+ 			}
+ 		}
+-		ModelInfo modelInfo = new ModelInfo(Path.GetFileNameWithoutExtension(modelConfig.Path).Replace("strata-", ""), string.IsNullOrEmpty(modelConfig.ModelName) ? fm.Name : modelConfig.ModelName, modelConfig.ModelRef, "http://127.0.0.1:" + modelConfig.Port + "/v1", modelConfig.Port, "新增", fm.SizeText + " · " + fm.Shards + " 片", null);
++		ModelInfo modelInfo = new ModelInfo(Path.GetFileNameWithoutExtension(modelConfig.Path).Replace("strata-", ""), shownName, modelConfig.ModelRef, "http://127.0.0.1:" + modelConfig.Port + "/v1", modelConfig.Port, "新增", fm.SizeText + " · " + fm.Shards + " 片", null);
+ 		modelInfo.ConfigPath = modelConfig.Path;
+ 		modelInfo.LogPath = modelConfig.Log;
+ 		modelInfo.Removable = true;
+@@ -6214,7 +6755,18 @@
+ 					using ScanDialog scanDialog = new ScanDialog(root, list);
+ 					if (scanDialog.ShowDialog(this) == DialogResult.OK && scanDialog.Selected != null)
+ 					{
+-						TryAddModel(scanDialog.Selected);
++						FoundModel foundModel = scanDialog.Selected;
++						ModelConfig modelConfig = ModelSupport.Find(foundModel);
++						string text = DefaultNameOf(foundModel, modelConfig);
++						using NameDialog nameDialog = new NameDialog("模型名称", "给这个模型起个名字（可以自由填写）", text);
++						if (nameDialog.ShowDialog(this) == DialogResult.OK && nameDialog.ModelName.Length > 0)
++						{
++							TryAddModel(foundModel, nameDialog.ModelName);
++						}
++						else
++						{
++							AppendConsole("[取消] 没有添加模型。", Theme.Muted);
++						}
+ 					}
+ 				}));
+ 			}
+@@ -6253,3 +6805,4 @@
+ 		TextRenderer.DrawText(graphics, text2, Theme.UiSmall, rectangle, color, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+ 	}
+ }
++

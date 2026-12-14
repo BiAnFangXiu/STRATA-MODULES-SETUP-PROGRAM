@@ -1,0 +1,8 @@
+E:\STB 2 DEEPSEEK WORKPLACE CLSTHA\STRATA-Modules-setup\Launcher\src\StrataModel\bin\Release\net48\StrataModel.exe.config
+E:\STB 2 DEEPSEEK WORKPLACE CLSTHA\STRATA-Modules-setup\Launcher\src\StrataModel\bin\Release\net48\StrataModel.exe
+E:\STB 2 DEEPSEEK WORKPLACE CLSTHA\STRATA-Modules-setup\Launcher\src\StrataModel\bin\Release\net48\StrataModel.pdb
+E:\STB 2 DEEPSEEK WORKPLACE CLSTHA\STRATA-Modules-setup\Launcher\src\StrataModel\obj\Release\net48\StrataModel.csproj.AssemblyReference.cache
+E:\STB 2 DEEPSEEK WORKPLACE CLSTHA\STRATA-Modules-setup\Launcher\src\StrataModel\obj\Release\net48\StrataModel.GeneratedMSBuildEditorConfig.editorconfig
+E:\STB 2 DEEPSEEK WORKPLACE CLSTHA\STRATA-Modules-setup\Launcher\src\StrataModel\obj\Release\net48\StrataModel.csproj.CoreCompileInputs.cache
+E:\STB 2 DEEPSEEK WORKPLACE CLSTHA\STRATA-Modules-setup\Launcher\src\StrataModel\obj\Release\net48\StrataModel.exe
+E:\STB 2 DEEPSEEK WORKPLACE CLSTHA\STRATA-Modules-setup\Launcher\src\StrataModel\obj\Release\net48\StrataModel.pdb
