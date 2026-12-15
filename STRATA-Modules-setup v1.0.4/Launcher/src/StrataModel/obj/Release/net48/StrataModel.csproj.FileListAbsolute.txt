@@ -1,0 +1,17 @@
+E:\STB 2 DEEPSEEK WORKPLACE CLSTHA\STRATA-Modules-setup\Launcher\src\StrataModel\bin\Release\net48\StrataModel.exe.config
+E:\STB 2 DEEPSEEK WORKPLACE CLSTHA\STRATA-Modules-setup\Launcher\src\StrataModel\bin\Release\net48\StrataModel.exe
+E:\STB 2 DEEPSEEK WORKPLACE CLSTHA\STRATA-Modules-setup\Launcher\src\StrataModel\bin\Release\net48\StrataModel.pdb
+E:\STB 2 DEEPSEEK WORKPLACE CLSTHA\STRATA-Modules-setup\Launcher\src\StrataModel\obj\Release\net48\StrataModel.csproj.AssemblyReference.cache
+E:\STB 2 DEEPSEEK WORKPLACE CLSTHA\STRATA-Modules-setup\Launcher\src\StrataModel\obj\Release\net48\StrataModel.GeneratedMSBuildEditorConfig.editorconfig
+E:\STB 2 DEEPSEEK WORKPLACE CLSTHA\STRATA-Modules-setup\Launcher\src\StrataModel\obj\Release\net48\StrataModel.csproj.CoreCompileInputs.cache
+E:\STB 2 DEEPSEEK WORKPLACE CLSTHA\STRATA-Modules-setup\Launcher\src\StrataModel\obj\Release\net48\StrataModel.exe
+E:\STB 2 DEEPSEEK WORKPLACE CLSTHA\STRATA-Modules-setup\Launcher\src\StrataModel\obj\Release\net48\StrataModel.pdb
+C:\STRATA-Modules-setup\STRATA-Modules-setup v1.0.4\Launcher\src\StrataModel\bin\Release\net48\StrataModel.exe.config
+C:\STRATA-Modules-setup\STRATA-Modules-setup v1.0.4\Launcher\src\StrataModel\bin\Release\net48\StrataModel.exe
+C:\STRATA-Modules-setup\STRATA-Modules-setup v1.0.4\Launcher\src\StrataModel\bin\Release\net48\StrataModel.pdb
+C:\STRATA-Modules-setup\STRATA-Modules-setup v1.0.4\Launcher\src\StrataModel\obj\Release\net48\StrataModel.csproj.AssemblyReference.cache
+C:\STRATA-Modules-setup\STRATA-Modules-setup v1.0.4\Launcher\src\StrataModel\obj\Release\net48\StrataModel.exe.config
+C:\STRATA-Modules-setup\STRATA-Modules-setup v1.0.4\Launcher\src\StrataModel\obj\Release\net48\StrataModel.GeneratedMSBuildEditorConfig.editorconfig
+C:\STRATA-Modules-setup\STRATA-Modules-setup v1.0.4\Launcher\src\StrataModel\obj\Release\net48\StrataModel.csproj.CoreCompileInputs.cache
+C:\STRATA-Modules-setup\STRATA-Modules-setup v1.0.4\Launcher\src\StrataModel\obj\Release\net48\StrataModel.exe
+C:\STRATA-Modules-setup\STRATA-Modules-setup v1.0.4\Launcher\src\StrataModel\obj\Release\net48\StrataModel.pdb

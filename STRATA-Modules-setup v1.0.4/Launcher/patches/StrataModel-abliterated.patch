@@ -1,0 +1,1959 @@
+--- reference/StrataModel.original-decompiled.cs
++++ src/StrataModel/StrataModel.cs
+@@ -23,8 +23,9 @@
+ [assembly: CompilationRelaxations(8)]
+ [assembly: RuntimeCompatibility(WrapNonExceptionThrows = true)]
+ [assembly: TargetFramework(".NETFramework,Version=v4.8", FrameworkDisplayName = ".NET Framework 4.8")]
+-[assembly: AssemblyVersion("0.0.0.0")]
+-[module: RefSafetyRules(11)]
++[assembly: AssemblyVersion("1.0.4.0")]
++[assembly: AssemblyFileVersion("1.0.4.0")]
++[assembly: AssemblyInformationalVersion("v1.0.4")]
+ namespace Microsoft.CodeAnalysis
+ {
+ 	[CompilerGenerated]
+@@ -56,6 +57,8 @@
+ 
+ 	public string ModelName = "";
+ 
++	public string DisplayName = "";
++
+ 	public string Arch = "";
+ 
+ 	public string Exe = "";
+@@ -100,6 +103,8 @@
+ 
+ 	private static int _gpuCount;
+ 
++	private static List<string> _gpuNames = new List<string>();
++
+ 	private static readonly Regex ReConfigArg = new Regex("(?:\"--config\"|--config)\\s+(?:\"([^\"]+)\"|(\\S+))", RegexOptions.IgnoreCase);
+ 
+ 	private static readonly Regex RePort = new Regex("\"port\"\\s*:\\s*(\\d+)");
+@@ -107,6 +112,8 @@
+ 	private static readonly Regex ReLog = new Regex("\"log\"\\s*:\\s*\"((?:\\\\.|[^\"\\\\])*)\"");
+ 
+ 	private static readonly Regex ReModelName = new Regex("\"model_name\"\\s*:\\s*\"([^\"]*)\"");
++
++	private static readonly Regex ReDisplayName = new Regex("\"display_name\"\\s*:\\s*\"((?:\\\\.|[^\"\\\\])*)\"");
+ 
+ 	private static readonly Regex ReArch = new Regex("\"arch\"\\s*:\\s*\"([^\"]*)\"");
+ 
+@@ -176,6 +183,15 @@
+ 		{
+ 			Ensure();
+ 			return _gpuCount;
++		}
++	}
++
++	public static List<string> GpuNames
++	{
++		get
++		{
++			Ensure();
++			return _gpuNames;
+ 		}
+ 	}
+ 
+@@ -441,6 +457,7 @@
+ 				}
+ 				strataConfig.Log = Unescape(ReLog.Match(input));
+ 				strataConfig.ModelName = ReModelName.Match(input).Groups[1].Value;
++				strataConfig.DisplayName = Unescape(ReDisplayName.Match(input));
+ 				strataConfig.Arch = ReArch.Match(input).Groups[1].Value;
+ 				strataConfig.Exe = Unescape(ReExe.Match(input));
+ 				strataConfig.Native = Unescape(ReNative.Match(input));
+@@ -554,6 +571,7 @@
+ 		_gpuName = "";
+ 		_gpuCount = 0;
+ 		_gpuDetail = "";
++		_gpuNames = new List<string>();
+ 		try
+ 		{
+ 			using Process process = Process.Start(new ProcessStartInfo("nvidia-smi", "--query-gpu=name,memory.total --format=csv,noheader,nounits")
+@@ -584,9 +602,11 @@
+ 				if (text2.Length != 0)
+ 				{
+ 					list.Add(text2);
++					string text3 = text2.Split(',')[0].Trim();
++					_gpuNames.Add(text3);
+ 					if (_gpuName.Length == 0)
+ 					{
+-						_gpuName = text2.Split(',')[0].Trim();
++						_gpuName = text3;
+ 					}
+ 				}
+ 			}
+@@ -1404,11 +1424,16 @@
+ 
+ 	private bool _drag;
+ 
++	private int _startX;
++
+ 	private int _startY;
+ 
+ 	public Action<int> Drag;
+ 
+ 	public Action Dropped;
++
++	// false: a horizontal bar dragged up/down (cursor SizeNS); true: a vertical bar dragged left/right (cursor SizeWE)
++	public bool Vertical;
+ 
+ 	public SplitterBar()
+ 	{
+@@ -1418,6 +1443,12 @@
+ 		Size = new Size(200, 8);
+ 	}
+ 
++	public void SetVertical(bool vertical)
++	{
++		Vertical = vertical;
++		Cursor = (vertical ? Cursors.SizeWE : Cursors.SizeNS);
++	}
++
+ 	protected override void OnMouseEnter(EventArgs e)
+ 	{
+ 		_hot = true;
+@@ -1440,6 +1471,7 @@
+ 		if (e.Button == MouseButtons.Left)
+ 		{
+ 			_drag = true;
++			_startX = Cursor.Position.X;
+ 			_startY = Cursor.Position.Y;
+ 			Capture = true;
+ 			Invalidate();
+@@ -1451,14 +1483,30 @@
+ 	{
+ 		if (_drag)
+ 		{
+-			int num = Cursor.Position.Y;
+-			int num2 = num - _startY;
+-			if (num2 != 0)
+-			{
+-				_startY = num;
+-				if (Drag != null)
+-				{
+-					Drag(num2);
++			if (Vertical)
++			{
++				int num = Cursor.Position.X;
++				int num2 = num - _startX;
++				if (num2 != 0)
++				{
++					_startX = num;
++					if (Drag != null)
++					{
++						Drag(num2);
++					}
++				}
++			}
++			else
++			{
++				int num3 = Cursor.Position.Y;
++				int num4 = num3 - _startY;
++				if (num4 != 0)
++				{
++					_startY = num3;
++					if (Drag != null)
++					{
++						Drag(num4);
++					}
+ 				}
+ 			}
+ 		}
+@@ -1485,7 +1533,9 @@
+ 		Graphics graphics = e.Graphics;
+ 		int num = Theme.Px(30);
+ 		int num2 = Math.Max(2, Theme.Px(2));
+-		Rectangle rect = new Rectangle((Width - num) / 2, (Height - num2) / 2, num, num2);
++		Rectangle rect = (Vertical
++			? new Rectangle((Width - num2) / 2, (Height - num) / 2, num2, num)
++			: new Rectangle((Width - num) / 2, (Height - num2) / 2, num, num2));
+ 		Color color;
+ 		if (_drag)
+ 		{
+@@ -1658,6 +1708,61 @@
+ 	public double ApiUptimeS;
+ 
+ 	public bool ApiAuto = true;
++
++	// 多 GPU：每一张卡自己的读数（服务端 /metrics 的 hardware.gpus 或本地 nvidia-smi 的全部行）
++	public List<GpuReading> Gpus = new List<GpuReading>();
++
++	// 服务端排队中的请求（net_priority 队列里的等待者）
++	public List<QueueItem> Queue = new List<QueueItem>();
++
++	// 服务端当前正在运行（持有模型回合）的请求，含已运行秒数
++	public RunningInfo Current;
++}
++internal sealed class GpuReading
++{
++	public int Index;
++
++	public string Name = "";
++
++	public float Util;
++
++	public float MemUsed;
++
++	public float MemTotal;
++
++	public float Temp;
++
++	public float Power;
++
++	public float Fan = -1f;
++}
++internal sealed class QueueItem
++{
++	public string Ip = "";
++
++	public string Path = "";
++
++	public string Model = "";
++
++	public int Priority;
++
++	public double WaitSeconds;
++
++	public bool Stream;
++}
++internal sealed class RunningInfo
++{
++	public string Ip = "";
++
++	public string Path = "";
++
++	public string Model = "";
++
++	public int Priority;
++
++	public double ElapsedSeconds;
++
++	public bool Stream;
+ }
+ internal enum StreamKind
+ {
+@@ -1707,8 +1812,9 @@
+ 		}
+ 		foreach (StrataConfig value2 in sortedDictionary.Values)
+ 		{
+-			string raw = ((value2.ModelName.Length > 0) ? value2.ModelName : value2.Key);
+-			ModelInfo modelInfo = new ModelInfo(value2.Key, Prettify(raw), SpecOf(value2), "http://127.0.0.1:" + value2.Port + "/v1", value2.Port, "自动", BriefOf(value2), FindBat(value2));
++			string raw = ((value2.DisplayName.Length > 0) ? value2.DisplayName : ((value2.ModelName.Length > 0) ? value2.ModelName : value2.Key));
++			string shownName = ((value2.DisplayName.Length > 0) ? value2.DisplayName : Prettify(raw));
++			ModelInfo modelInfo = new ModelInfo(value2.Key, shownName, SpecOf(value2), "http://127.0.0.1:" + value2.Port + "/v1", value2.Port, "自动", BriefOf(value2), FindBat(value2));
+ 			modelInfo.ConfigPath = value2.Path;
+ 			modelInfo.LogPath = value2.Log;
+ 			All.Add(modelInfo);
+@@ -1773,7 +1879,7 @@
+ 		return ((int)v).ToString();
+ 	}
+ 
+-	private static string Prettify(string raw)
++	public static string Prettify(string raw)
+ 	{
+ 		if (string.IsNullOrEmpty(raw))
+ 		{
+@@ -2391,6 +2497,7 @@
+ 
+ 	private static void Gpu(Snapshot snap)
+ 	{
++		snap.Gpus = new List<GpuReading>();
+ 		try
+ 		{
+ 			using Process process = Process.Start(new ProcessStartInfo("nvidia-smi", "--query-gpu=name,utilization.gpu,memory.used,memory.total,temperature.gpu,power.draw,fan.speed --format=csv,noheader,nounits")
+@@ -2414,33 +2521,193 @@
+ 				snap.GpuName = "nvidia-smi 超时";
+ 				return;
+ 			}
+-			text = (text ?? "").Trim();
+-			if (text.Length == 0)
++			string[] array = (text ?? "").Split(new char[2] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
++			List<GpuReading> list = new List<GpuReading>();
++			foreach (string text2 in array)
++			{
++				string text3 = text2.Trim();
++				if (text3.Length == 0)
++				{
++					continue;
++				}
++				string[] array2 = text3.Split(',');
++				if (array2.Length < 7)
++				{
++					continue;
++				}
++				GpuReading gpuReading = new GpuReading();
++				gpuReading.Index = list.Count;
++				gpuReading.Name = array2[0].Trim();
++				gpuReading.Util = ParseFloat(array2[1]);
++				gpuReading.MemUsed = ParseFloat(array2[2]) / 1024f;
++				gpuReading.MemTotal = ParseFloat(array2[3]) / 1024f;
++				gpuReading.Temp = ParseFloat(array2[4]);
++				gpuReading.Power = ParseFloat(array2[5]);
++				gpuReading.Fan = ((array2[6].IndexOf("N/A", StringComparison.OrdinalIgnoreCase) >= 0) ? (-1f) : ParseFloat(array2[6]));
++				list.Add(gpuReading);
++			}
++			if (list.Count == 0)
+ 			{
+ 				snap.GpuOk = false;
+ 				snap.GpuName = "不可用";
+ 				return;
+ 			}
+-			string[] array = text.Split('\n')[0].Trim().Split(',');
+-			if (array.Length < 7)
+-			{
+-				snap.GpuOk = false;
+-				snap.GpuName = "不可用";
+-				return;
+-			}
+-			snap.GpuOk = true;
+-			snap.GpuName = array[0].Trim();
+-			snap.Util = ParseFloat(array[1]);
+-			snap.MemUsed = ParseFloat(array[2]) / 1024f;
+-			snap.MemTotal = ParseFloat(array[3]) / 1024f;
+-			snap.Temp = ParseFloat(array[4]);
+-			snap.Power = ParseFloat(array[5]);
+-			snap.Fan = ((array[6].IndexOf("N/A", StringComparison.OrdinalIgnoreCase) >= 0) ? (-1f) : ParseFloat(array[6]));
++			ApplyGpuList(snap, list);
+ 		}
+ 		catch
+ 		{
+ 			snap.GpuOk = false;
+ 			snap.GpuName = "不可用";
++			snap.Gpus = new List<GpuReading>();
++		}
++	}
++
++	// 多 GPU 汇总：利用率取均值、显存/功耗求和、温度取最高（与服务端 telemetry 的聚合口径一致）
++	private static void ApplyGpuList(Snapshot snap, List<GpuReading> list)
++	{
++		snap.Gpus = list;
++		if (list == null || list.Count == 0)
++		{
++			snap.GpuOk = false;
++			return;
++		}
++		float util = 0f;
++		float used = 0f;
++		float total = 0f;
++		float temp = 0f;
++		float power = 0f;
++		float fan = 0f;
++		int fanCount = 0;
++		StringBuilder stringBuilder = new StringBuilder();
++		foreach (GpuReading item in list)
++		{
++			util += item.Util;
++			used += item.MemUsed;
++			total += item.MemTotal;
++			temp = Math.Max(temp, item.Temp);
++			power += item.Power;
++			if (item.Fan >= 0f)
++			{
++				fan += item.Fan;
++				fanCount++;
++			}
++			if (stringBuilder.Length > 0)
++			{
++				stringBuilder.Append(" + ");
++			}
++			stringBuilder.Append((item.Name.Length > 0) ? item.Name : "GPU");
++		}
++		snap.GpuOk = true;
++		snap.GpuName = stringBuilder.ToString();
++		snap.Util = util / list.Count;
++		snap.MemUsed = used;
++		snap.MemTotal = total;
++		snap.Temp = temp;
++		snap.Power = power;
++		snap.Fan = ((fanCount > 0) ? (fan / fanCount) : (-1f));
++	}
++
++	// 解析服务端 /metrics 的 hardware.gpus（多卡时才有该数组）与 hardware_static.gpu_name
++	private static void ApplyHardware(Snapshot snap, string body)
++	{
++		try
++		{
++			Match array = Regex.Match(body, "\"gpus\"\\s*:\\s*\\[(.*?)\\]", RegexOptions.Singleline);
++			if (!array.Success)
++			{
++				return;
++			}
++			string text = Obj(body, "hardware_static");
++			string text2 = ((text.Length > 0) ? FindStr(text, "gpu_name") : "");
++			string[] array2 = text2.Split(new string[1] { " + " }, StringSplitOptions.None);
++			List<GpuReading> list = new List<GpuReading>();
++			foreach (Match item in Regex.Matches(array.Groups[1].Value, "\\{([^{}]*)\\}", RegexOptions.Singleline))
++			{
++				string text3 = item.Groups[1].Value;
++				GpuReading gpuReading = new GpuReading();
++				gpuReading.Index = (int)FindNum(text3, "index");
++				gpuReading.Util = (float)FindNum(text3, "util");
++				gpuReading.MemUsed = (float)(FindNum(text3, "mem_used") / 1073741824.0);
++				gpuReading.MemTotal = (float)(FindNum(text3, "mem_total") / 1073741824.0);
++				gpuReading.Temp = (float)FindNum(text3, "temp");
++				gpuReading.Power = (float)FindNum(text3, "power");
++				gpuReading.Fan = -1f;
++				int count = list.Count;
++				if (count < array2.Length)
++				{
++					gpuReading.Name = array2[count].Trim();
++				}
++				if (gpuReading.Name.Length == 0 && count < EnvScan.GpuNames.Count)
++				{
++					gpuReading.Name = EnvScan.GpuNames[count];
++				}
++				list.Add(gpuReading);
++			}
++			if (list.Count > 0)
++			{
++				list.Sort((GpuReading a, GpuReading b) => a.Index.CompareTo(b.Index));
++				ApplyGpuList(snap, list);
++			}
++		}
++		catch
++		{
++		}
++	}
++
++	// 解析服务端 /metrics 的 live.queue：正在排队等待模型回合的请求（客户端 IP、接口、模型、优先级、等待秒数）
++	private static void ApplyQueue(Snapshot snap, string body)
++	{
++		snap.Queue = new List<QueueItem>();
++		try
++		{
++			Match array = Regex.Match(body, "\"queue\"\\s*:\\s*\\[(.*?)\\]", RegexOptions.Singleline);
++			if (!array.Success)
++			{
++				return;
++			}
++			foreach (Match item in Regex.Matches(array.Groups[1].Value, "\\{([^{}]*)\\}", RegexOptions.Singleline))
++			{
++				string text = item.Groups[1].Value;
++				QueueItem queueItem = new QueueItem();
++				queueItem.Ip = FindStr(text, "ip");
++				queueItem.Path = FindStr(text, "path");
++				queueItem.Model = FindStr(text, "model");
++				queueItem.Priority = (int)FindNum(text, "priority");
++				queueItem.WaitSeconds = FindNum(text, "wait_s");
++				queueItem.Stream = FindBool(text, "stream");
++				snap.Queue.Add(queueItem);
++			}
++		}
++		catch
++		{
++			snap.Queue = new List<QueueItem>();
++		}
++	}
++
++	// 解析服务端 /metrics 的 live.current：正在运行的请求（持有模型回合）及其已运行秒数
++	private static void ApplyCurrent(Snapshot snap, string body)
++	{
++		snap.Current = null;
++		try
++		{
++			Match match = Regex.Match(body, "\"current\"\\s*:\\s*\\{([^{}]*)\\}", RegexOptions.Singleline);
++			if (!match.Success)
++			{
++				return;
++			}
++			string value = match.Groups[1].Value;
++			RunningInfo runningInfo = new RunningInfo();
++			runningInfo.Ip = FindStr(value, "ip");
++			runningInfo.Path = FindStr(value, "path");
++			runningInfo.Model = FindStr(value, "model");
++			runningInfo.Priority = (int)FindNum(value, "priority");
++			runningInfo.ElapsedSeconds = FindNum(value, "elapsed_s");
++			runningInfo.Stream = FindBool(value, "stream");
++			snap.Current = runningInfo;
++		}
++		catch
++		{
++			snap.Current = null;
+ 		}
+ 	}
+ 
+@@ -2502,6 +2769,20 @@
+ 			snap.Temp = (float)FindNum(body, "temp_c");
+ 			snap.Power = (float)FindNum(body, "power_w");
+ 			snap.Fan = -1f;
++			if (snap.GpuOk && (snap.Gpus == null || snap.Gpus.Count == 0))
++			{
++				snap.Gpus.Add(new GpuReading
++				{
++					Index = 0,
++					Name = snap.GpuName,
++					Util = snap.Util,
++					MemUsed = snap.MemUsed,
++					MemTotal = snap.MemTotal,
++					Temp = snap.Temp,
++					Power = snap.Power,
++					Fan = -1f
++				});
++			}
+ 			double num = FindNum(body, "used_gib");
+ 			double num2 = FindNum(body, "total_gib");
+ 			if (num2 > 0.0)
+@@ -2560,6 +2841,9 @@
+ 				using StreamReader streamReader = new StreamReader(httpWebResponse.GetResponseStream());
+ 				body = streamReader.ReadToEnd();
+ 			}
++			ApplyHardware(snap, body);
++			ApplyQueue(snap, body);
++			ApplyCurrent(snap, body);
+ 			string text = Obj(body, "live");
+ 			if (text.Length > 0)
+ 			{
+@@ -3130,29 +3414,35 @@
+ 		int num2 = Height;
+ 		int num3 = S(4);
+ 		int num4 = DrawLive(graphics, num3, num);
+-		int num5 = S(32);
+-		int num6 = S(10);
++		int num5 = S(30);
++		int num6 = S(8);
+ 		int num7 = (num - num3 * 2 - num6) / 2;
+-		int num8 = num4 + S(6);
+-		int num9 = num8 + num5 + S(5);
+-		DrawChart(graphics, new Rectangle(num3, num8, num7, num5), _util, 100f, "GPU", _snap.GpuOk ? $"{_snap.Util:0}%" : "—", Theme.Accent);
+-		DrawChart(graphics, new Rectangle(num3 + num7 + num6, num8, num7, num5), _vram, 100f, "显存", (_snap.GpuOk && _snap.MemTotal > 0f) ? $"{_snap.MemUsed:0.0}/{_snap.MemTotal:0} GB" : "—", Theme.Engine);
++		int num8 = num4 + S(5);
++		int num9 = num8 + num5 + S(4);
++		bool multi = _snap.Gpus != null && _snap.Gpus.Count > 1;
++		DrawChart(graphics, new Rectangle(num3, num8, num7, num5), _util, 100f, multi ? "GPU 均值" : "GPU", _snap.GpuOk ? $"{_snap.Util:0}%" : "—", Theme.Accent);
++		DrawChart(graphics, new Rectangle(num3 + num7 + num6, num8, num7, num5), _vram, 100f, multi ? "显存 合计" : "显存", (_snap.GpuOk && _snap.MemTotal > 0f) ? $"{_snap.MemUsed:0.0}/{_snap.MemTotal:0} GB" : "—", Theme.Engine);
+ 		DrawChart(graphics, new Rectangle(num3, num9, num7, num5), _pcie, _pcieMax, "PCIe", _snap.PcieOk ? $"{(_snap.PcieRxKBs + _snap.PcieTxKBs) / 1024f:0.0} MB/s" : "—", Color.FromArgb(155, 139, 214));
+ 		DrawChart(graphics, new Rectangle(num3 + num7 + num6, num9, num7, num5), _disk, _diskMax, "磁盘", _snap.DiskIoOk ? $"{(_snap.DiskReadKBs + _snap.DiskWriteKBs) / 1024f:0.0} MB/s" : "—", Color.FromArgb(111, 198, 176));
+-		num4 = num9 + num5 + S(7);
++		// 每张 GPU 的读数 + 排队请求列表（按可用高度自适应，空间不够时截断并标注“另有 N 个”）
++		int listTop = num9 + num5 + S(6);
++		int bottomH = S(18) * 3 + S(16) + S(3);
++		int bottomTop = num2 - bottomH;
++		int listHeight = bottomTop - listTop - S(2);
++		if (listHeight > 0)
++		{
++			DrawLists(graphics, num3, listTop, num - num3 * 2, listHeight);
++		}
+ 		int num10 = S(18);
+ 		int num11 = (num - num3 * 2 - num10) / 2;
+-		string val = (_snap.GpuOk ? string.Format("{0:0}°C   功耗 {1:0} W   风扇 {2}", _snap.Temp, _snap.Power, (_snap.Fan < 0f) ? "—" : $"{_snap.Fan:0}%") : "不可用");
+-		string val2 = $"{_snap.RamUsed:0.0} / {_snap.RamTotal:0.0} GB";
+-		DrawMetric(graphics, num3, num4, "GPU", val, _snap.GpuOk ? Theme.Text : Theme.Err);
+-		DrawMetric(graphics, num3 + num11 + num10, num4, "内存", val2, Theme.Text);
+-		num4 += S(18);
+-		DrawMetric(graphics, num3, num4, "CPU", $"{_snap.CpuPct:0}%", Theme.Text);
+-		DrawMetric(graphics, num3 + num11 + num10, num4, "磁盘", _snap.Disk, Theme.Text);
+-		num4 += S(18);
++		int num12 = bottomTop;
++		DrawMetric(graphics, num3, num12, "内存", $"{_snap.RamUsed:0.0} / {_snap.RamTotal:0.0} GB", Theme.Text);
++		DrawMetric(graphics, num3 + num11 + num10, num12, "CPU", $"{_snap.CpuPct:0}%", Theme.Text);
++		num12 += S(18);
+ 		string val3 = ((_snap.PcieOk && _snap.DiskIoOk) ? $"累计 IO {_snap.TotalIoGB:0.0} GB   PCIe {_snap.TotalPcieGB:0.00} GB" : "累计 IO —");
+-		DrawMetric(graphics, num3, num4, "累计", val3, Theme.Muted);
+-		num4 += S(18);
++		DrawMetric(graphics, num3, num12, "磁盘", _snap.Disk, Theme.Text);
++		DrawMetric(graphics, num3 + num11 + num10, num12, "累计", val3, Theme.Muted);
++		num12 += S(18);
+ 		string val4;
+ 		if (_snap.ApiOk)
+ 		{
+@@ -3162,8 +3452,8 @@
+ 		{
+ 			val4 = (_snap.ApiAuto ? "自适应 · 未连接（本地采样）" : ("指定 · " + _snap.ApiBase.Replace("http://", "") + "（未连接）"));
+ 		}
+-		DrawMetric(graphics, num3, num4, "接口", val4, _snap.ApiOk ? Theme.Ok : Theme.Warn);
+-		num4 += S(18);
++		DrawMetric(graphics, num3, num12, "接口", val4, _snap.ApiOk ? Theme.Ok : Theme.Warn);
++		num12 += S(18);
+ 		string text = "";
+ 		for (int i = 0; i < Strata.All.Count; i++)
+ 		{
+@@ -3175,8 +3465,180 @@
+ 			}
+ 			text = text + (flag ? "● " : "○ ") + modelInfo.Port;
+ 		}
+-		TextRenderer.DrawText(graphics, text, Theme.UiSmall, new Rectangle(num3, num4, num - num3 * 2, S(16)), Theme.Muted, TextFormatFlags.VerticalCenter);
+-		TextRenderer.DrawText(graphics, "更新 " + _snap.Updated.ToString("HH:mm:ss"), Theme.UiSmall, new Rectangle(num3, num2 - S(16), num - num3 * 2, S(14)), Color.FromArgb(90, 98, 110), TextFormatFlags.Right | TextFormatFlags.VerticalCenter);
++		TextRenderer.DrawText(graphics, text, Theme.UiSmall, new Rectangle(num3, num12, num - num3 * 2 - S(104), S(16)), Theme.Muted, TextFormatFlags.EndEllipsis | TextFormatFlags.VerticalCenter);
++		TextRenderer.DrawText(graphics, "更新 " + _snap.Updated.ToString("HH:mm:ss"), Theme.UiSmall, new Rectangle(num - num3 - S(98), num12, S(98), S(16)), Color.FromArgb(90, 98, 110), TextFormatFlags.Right | TextFormatFlags.VerticalCenter);
++	}
++
++	private static bool IsRunningState(string state)
++	{
++		string text = (state ?? "").ToLowerInvariant();
++		return text.IndexOf("read", StringComparison.Ordinal) >= 0 || text.IndexOf("prefill", StringComparison.Ordinal) >= 0 || text.IndexOf("generat", StringComparison.Ordinal) >= 0 || text.IndexOf("answer", StringComparison.Ordinal) >= 0;
++	}
++
++	private void DrawLists(Graphics g, int pad, int y, int w, int h)
++	{
++		int num = S(15);
++		if (num <= 0)
++		{
++			num = 15;
++		}
++		List<string> list = new List<string>();
++		List<string> list2 = new List<string>();
++		List<string> list3 = new List<string>();
++		// 正在运行的请求（蓝色），带已运行时间
++		if (_snap.Current != null)
++		{
++			RunningInfo running = _snap.Current;
++			string text = "运行中 " + ((running.Ip.Length > 0) ? running.Ip : "?") + "  " + ((running.Path.Length > 0) ? running.Path : "-") + "  已运行 " + running.ElapsedSeconds.ToString("0.#") + "s";
++			if (running.Model.Length > 0)
++			{
++				text = text + "  " + running.Model;
++			}
++			if (running.Priority > 0)
++			{
++				text = text + "  P" + running.Priority;
++			}
++			if (running.Stream)
++			{
++				text += " 流式";
++			}
++			list3.Add(text);
++		}
++		else if (_snap.ApiOk && IsRunningState(_snap.LiveState))
++		{
++			string text2 = "运行中  " + ((_snap.ApiModel.Length > 0) ? _snap.ApiModel : "当前请求") + "  已运行 " + _snap.LiveElapsed.ToString("0.#") + "s";
++			list3.Add(text2);
++		}
++		if (_snap.Queue != null && _snap.Queue.Count > 0)
++		{
++			foreach (QueueItem item in _snap.Queue)
++			{
++				string text3 = "排队 " + ((item.Ip.Length > 0) ? item.Ip : "?") + "  " + ((item.Path.Length > 0) ? item.Path : "-") + "  等待 " + item.WaitSeconds.ToString("0.#") + "s";
++				if (item.Model.Length > 0)
++				{
++					text3 = text3 + "  " + item.Model;
++				}
++				if (item.Priority > 0)
++				{
++					text3 = text3 + "  P" + item.Priority;
++				}
++				if (item.Stream)
++				{
++					text3 += " 流式";
++				}
++				list.Add(text3);
++			}
++		}
++		else if (_snap.LiveQueued > 0.5)
++		{
++			list.Add("排队中 · " + _snap.LiveQueued.ToString("0") + " 个请求等待（服务端未提供明细）");
++		}
++		if (_snap.Gpus != null && _snap.Gpus.Count > 0)
++		{
++			foreach (GpuReading gpu in _snap.Gpus)
++			{
++				string text4 = $"GPU {gpu.Index}  {gpu.Util:0}%  显存 {gpu.MemUsed:0.0}/{gpu.MemTotal:0.0} GB  {gpu.Temp:0}°C  {gpu.Power:0}W";
++				if (gpu.Fan >= 0f)
++				{
++					text4 = text4 + $"  风扇 {gpu.Fan:0}%";
++				}
++				list2.Add(text4);
++			}
++		}
++		else if (_snap.GpuOk)
++		{
++			string text5 = $"GPU  {_snap.Util:0}%  显存 {_snap.MemUsed:0.0}/{_snap.MemTotal:0.0} GB  {_snap.Temp:0}°C  {_snap.Power:0}W";
++			if (_snap.Fan >= 0f)
++			{
++				text5 = text5 + $"  风扇 {_snap.Fan:0}%";
++			}
++			list2.Add(text5);
++		}
++		else
++		{
++			list2.Add("GPU " + ((_snap.GpuName.Length > 0) ? _snap.GpuName : "不可用"));
++		}
++		int num2 = h / num;
++		if (num2 <= 0)
++		{
++			return;
++		}
++		// 分配可见行：正在运行优先，其次排队，再 GPU（空间不足时截断并标注“另有”）
++		int num3 = Math.Min(list3.Count, num2);
++		int num4 = num2 - num3;
++		if (num4 < 0)
++		{
++			num4 = 0;
++		}
++		int num5 = 0;
++		int num6 = 0;
++		if (num4 > 0)
++		{
++			if (list.Count > 0 && list2.Count > 0)
++			{
++				num6 = Math.Min(list2.Count, Math.Max(1, num4 - 1));
++				if (num6 > num4)
++				{
++					num6 = num4;
++				}
++				num4 -= num6;
++				num5 = Math.Min(list.Count, num4);
++				num4 -= num5;
++				if (num4 > 0 && num6 < list2.Count)
++				{
++					int num7 = Math.Min(list2.Count - num6, num4);
++					num6 += num7;
++					num4 -= num7;
++				}
++				if (num4 > 0 && num5 < list.Count)
++				{
++					int num8 = Math.Min(list.Count - num5, num4);
++					num5 += num8;
++					num4 -= num8;
++				}
++			}
++			else if (list2.Count > 0)
++			{
++				num6 = Math.Min(list2.Count, num4);
++				num4 -= num6;
++			}
++			else if (list.Count > 0)
++			{
++				num5 = Math.Min(list.Count, num4);
++				num4 -= num5;
++			}
++		}
++		int num9 = y;
++		for (int i = 0; i < num3; i++)
++		{
++			string text6 = list3[i];
++			if (i == num3 - 1 && num5 == 0 && list.Count > 0)
++			{
++				text6 = text6 + "  …另有 " + list.Count + " 个排队";
++			}
++			TextRenderer.DrawText(g, text6, Theme.UiSmall, new Rectangle(pad, num9, w, num), Color.FromArgb(108, 156, 245), TextFormatFlags.EndEllipsis | TextFormatFlags.VerticalCenter);
++			num9 += num;
++		}
++		for (int j = 0; j < num5; j++)
++		{
++			string text7 = list[j];
++			if (j == num5 - 1 && num5 < list.Count)
++			{
++				text7 = text7 + "  …另有 " + (list.Count - num5) + " 个排队";
++			}
++			TextRenderer.DrawText(g, text7, Theme.UiSmall, new Rectangle(pad, num9, w, num), Theme.Warn, TextFormatFlags.EndEllipsis | TextFormatFlags.VerticalCenter);
++			num9 += num;
++		}
++		for (int k = 0; k < num6; k++)
++		{
++			string text8 = list2[k];
++			if (k == num6 - 1 && num6 < list2.Count)
++			{
++				text8 = text8 + "  …另有 " + (list2.Count - num6) + " 张 GPU";
++			}
++			TextRenderer.DrawText(g, text8, Theme.UiSmall, new Rectangle(pad, num9, w, num), Theme.Text, TextFormatFlags.EndEllipsis | TextFormatFlags.VerticalCenter);
++			num9 += num;
++		}
+ 	}
+ 
+ 	private int DrawLive(Graphics g, int pad, int w)
+@@ -3204,7 +3666,7 @@
+ 		{
+ 			num2 = 2;
+ 		}
+-		else if (text.IndexOf("queue", StringComparison.Ordinal) >= 0 || _snap.LiveQueued > 0.0)
++		else if (text.IndexOf("queue", StringComparison.Ordinal) >= 0 || _snap.LiveQueued > 0.0 || (_snap.Queue != null && _snap.Queue.Count > 0))
+ 		{
+ 			num2 = 3;
+ 		}
+@@ -3216,6 +3678,7 @@
+ 		{
+ 			num2 = 1;
+ 		}
++		bool queueActive = _snap.ApiOk && (_snap.LiveQueued > 0.0 || (_snap.Queue != null && _snap.Queue.Count > 0));
+ 		Color[] array = new Color[5]
+ 		{
+ 			Theme.Ok,
+@@ -3245,14 +3708,15 @@
+ 		int num4 = (flag ? pad : (pad + S(70)));
+ 		for (int j = 0; j < array2.Length; j++)
+ 		{
+-			num4 += DrawChip(g, num4, num + S(1), array2[j], array[j], num2 == j, array3[j]) + S(6);
++			num4 += DrawChip(g, num4, num + S(1), array2[j], array[j], num2 == j || (j == 3 && queueActive), array3[j]) + S(6);
+ 		}
+ 		num += S(22);
+ 		double num5 = ((_snap.LivePromptRead > 0.0) ? _snap.LivePromptRead : _snap.LivePrompt);
++		double numQueued = Math.Max(_snap.LiveQueued, (_snap.Queue != null) ? _snap.Queue.Count : 0);
+ 		string text2 = ((!_snap.ApiOk) ? "接口未连接（本地采样）" : (num2 switch
+ 		{
+ 			4 => "请求失败：" + ((_snap.LivePhase.Length > 0) ? _snap.LivePhase : "见控制台日志"), 
+-			3 => (_snap.LiveQueued > 1.0) ? ("排队中 · " + _snap.LiveQueued.ToString("0") + " 个请求等待") : "排队中 · 等待空闲", 
++			3 => (numQueued > 1.0) ? ("排队中 · " + numQueued.ToString("0") + " 个请求等待") : "排队中 · 等待空闲", 
+ 			1 => "正在读取 " + Num(num5) + "/" + Num(_snap.LivePromptTotal), 
+ 			2 => "正在生成 " + Num(_snap.LiveGenerated) + "/" + Num(_snap.LiveMaxTokens), 
+ 			_ => _snap.ApiOk ? "等待请求" : "—", 
+@@ -3679,6 +4143,8 @@
+ 
+ 	public string ModelName;
+ 
++	public string DisplayName;
++
+ 	public string ModelRef;
+ }
+ internal static class ModelSupport
+@@ -3712,6 +4178,7 @@
+ 							Port = (int)Num(text, "port"),
+ 							Log = Str(plain, "log"),
+ 							ModelName = Str(plain, "model_name"),
++							DisplayName = Str(plain, "display_name"),
+ 							ModelRef = text2
+ 						};
+ 					}
+@@ -3766,7 +4233,10 @@
+ 	{
+ 		Text = "模型扫描结果";
+ 		ClientSize = new Size(Theme.Px(880), Theme.Px(540));
+-		MinimumSize = new Size(Theme.Px(640), Theme.Px(400));
++		MinimumSize = new Size(Theme.Px(520), Theme.Px(340));
++		FormBorderStyle = FormBorderStyle.Sizable;
++		MaximizeBox = true;
++		MinimizeBox = true;
+ 		StartPosition = FormStartPosition.CenterParent;
+ 		BackColor = Theme.Bg;
+ 		Font = Theme.Ui;
+@@ -3877,6 +4347,100 @@
+ 		}
+ 	}
+ }
++internal sealed class NameDialog : Form
++{
++	private readonly TextBox _box;
++
++	public string ModelName
++	{
++		get
++		{
++			return (_box.Text ?? "").Trim();
++		}
++	}
++
++	public NameDialog(string title, string label, string initial)
++	{
++		Text = title;
++		ClientSize = new Size(Theme.Px(460), Theme.Px(170));
++		MinimumSize = new Size(Theme.Px(360), Theme.Px(200));
++		FormBorderStyle = FormBorderStyle.Sizable;
++		MaximizeBox = true;
++		MinimizeBox = true;
++		StartPosition = FormStartPosition.CenterParent;
++		BackColor = Theme.Bg;
++		Font = Theme.Ui;
++		Label label2 = new Label();
++		label2.Text = label;
++		label2.ForeColor = Theme.Text;
++		label2.BackColor = Theme.Bg;
++		label2.AutoSize = false;
++		label2.AutoEllipsis = true;
++		label2.SetBounds(Theme.Px(20), Theme.Px(16), Theme.Px(420), Theme.Px(22));
++		_box = new TextBox();
++		_box.Text = initial ?? "";
++		_box.BackColor = Theme.CardAlt;
++		_box.ForeColor = Theme.Text;
++		_box.BorderStyle = BorderStyle.FixedSingle;
++		_box.SetBounds(Theme.Px(20), Theme.Px(44), Theme.Px(420), Theme.Px(26));
++		FlatButton ok = new FlatButton();
++		ok.Text = "确定";
++		ok.Kind = ButtonKind.Primary;
++		ok.Click += (object s, EventArgs e) =>
++		{
++			DialogResult = DialogResult.OK;
++			Close();
++		};
++		FlatButton cancel = new FlatButton();
++		cancel.Text = "取消";
++		cancel.Kind = ButtonKind.Ghost;
++		cancel.Click += (object s, EventArgs e) =>
++		{
++			DialogResult = DialogResult.Cancel;
++			Close();
++		};
++		ok.SetBounds(Theme.Px(340), Theme.Px(120), Theme.Px(100), Theme.Px(34));
++		cancel.SetBounds(Theme.Px(230), Theme.Px(120), Theme.Px(100), Theme.Px(34));
++		Controls.Add(label2);
++		Controls.Add(_box);
++		Controls.Add(ok);
++		Controls.Add(cancel);
++		Action layout = delegate
++		{
++			int num = Math.Max(Theme.Px(200), ClientSize.Width - Theme.Px(40));
++			label2.SetBounds(Theme.Px(20), Theme.Px(16), num, Theme.Px(22));
++			_box.SetBounds(Theme.Px(20), Theme.Px(44), num, Theme.Px(26));
++			int num2 = ClientSize.Height - Theme.Px(50);
++			ok.SetBounds(ClientSize.Width - Theme.Px(120), num2, Theme.Px(100), Theme.Px(34));
++			cancel.SetBounds(ClientSize.Width - Theme.Px(230), num2, Theme.Px(100), Theme.Px(34));
++		};
++		Resize += delegate
++		{
++			layout();
++		};
++		layout();
++		Shown += (object s, EventArgs e) =>
++		{
++			_box.Focus();
++			_box.SelectAll();
++		};
++		_box.KeyDown += (object s, KeyEventArgs e) =>
++		{
++			if (e.KeyCode == Keys.Enter)
++			{
++				e.Handled = true;
++				DialogResult = DialogResult.OK;
++				Close();
++			}
++			else if (e.KeyCode == Keys.Escape)
++			{
++				e.Handled = true;
++				DialogResult = DialogResult.Cancel;
++				Close();
++			}
++		};
++	}
++}
+ internal sealed class GgufInfo
+ {
+ 	public string Path;
+@@ -3890,6 +4454,8 @@
+ 	public bool HasVision;
+ 
+ 	public string MmprojPath = "";
++
++	public bool HasPle;
+ }
+ internal static class ConfigGen
+ {
+@@ -3907,7 +4473,7 @@
+ 				return ggufInfo;
+ 			}
+ 			binaryReader.ReadUInt32();
+-			binaryReader.ReadInt64();
++			long numTensors = binaryReader.ReadInt64();
+ 			long num = binaryReader.ReadInt64();
+ 			for (long num2 = 0L; num2 < num; num2++)
+ 			{
+@@ -3925,6 +4491,24 @@
+ 				else if (text.EndsWith(".context_length", StringComparison.Ordinal) && obj is long)
+ 				{
+ 					ggufInfo.ContextTokens = (long)obj;
++				}
++			}
++			if (numTensors > 0 && numTensors < 1000000)
++			{
++				for (long ti = 0L; ti < numTensors; ti++)
++				{
++					string tensorName = ReadString(binaryReader);
++					uint nd = binaryReader.ReadUInt32();
++					for (uint di = 0u; di < nd; di++)
++					{
++						binaryReader.ReadUInt64();
++					}
++					binaryReader.ReadUInt32();
++					binaryReader.ReadUInt64();
++					if (tensorName == "per_layer_token_embd.weight")
++					{
++						ggufInfo.HasPle = true;
++					}
+ 				}
+ 			}
+ 		}
+@@ -4006,6 +4590,237 @@
+ 		}
+ 	}
+ 
++	public static bool HasTensorName(string path, string want)
++	{
++		try
++		{
++			using FileStream input = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
++			using BinaryReader binaryReader = new BinaryReader(input);
++			if (Encoding.ASCII.GetString(binaryReader.ReadBytes(4)) != "GGUF")
++			{
++				return false;
++			}
++			binaryReader.ReadUInt32();
++			long nt = binaryReader.ReadInt64();
++			long nkv = binaryReader.ReadInt64();
++			for (long i = 0L; i < nkv; i++)
++			{
++				ReadString(binaryReader);
++				uint t = binaryReader.ReadUInt32();
++				ReadValue(binaryReader, t, 0);
++			}
++			if (nt < 0 || nt > 1000000)
++			{
++				return false;
++			}
++			for (long i = 0L; i < nt; i++)
++			{
++				string name = ReadString(binaryReader);
++				uint nd = binaryReader.ReadUInt32();
++				for (uint d = 0u; d < nd; d++)
++				{
++					binaryReader.ReadUInt64();
++				}
++				binaryReader.ReadUInt32();
++				binaryReader.ReadUInt64();
++				if (name == want)
++				{
++					return true;
++				}
++			}
++		}
++		catch
++		{
++		}
++		return false;
++	}
++
++	private static string GroupPrefix(string path)
++	{
++		string name = Path.GetFileName(path);
++		int n = name.LastIndexOf("-of-", StringComparison.OrdinalIgnoreCase);
++		if (n > 1)
++		{
++			int k = name.LastIndexOf('-', n - 1);
++			if (k > 1)
++			{
++				return name.Substring(0, k);
++			}
++		}
++		return name;
++	}
++
++	public static string FindPleShard(string gguf)
++	{
++		try
++		{
++			string dir = Path.GetDirectoryName(gguf);
++			string prefix = GroupPrefix(gguf);
++			foreach (string f in Directory.GetFiles(dir, "*.gguf"))
++			{
++				if (string.Equals(f, gguf, StringComparison.OrdinalIgnoreCase))
++				{
++					continue;
++				}
++				if (Path.GetFileName(f).StartsWith("mmproj", StringComparison.OrdinalIgnoreCase))
++				{
++					continue;
++				}
++				if (!string.Equals(GroupPrefix(f), prefix, StringComparison.OrdinalIgnoreCase))
++				{
++					continue;
++				}
++				if (HasTensorName(f, "per_layer_token_embd.weight"))
++				{
++					return f;
++				}
++			}
++		}
++		catch
++		{
++		}
++		return "";
++	}
++
++	public static string FindDataRoot(string gguf)
++	{
++		try
++		{
++			string cur = Path.GetDirectoryName(Path.GetFullPath(gguf));
++			for (int i = 0; i < 6 && !string.IsNullOrEmpty(cur); i++)
++			{
++				if (string.Equals(Path.GetFileName(cur), "models", StringComparison.OrdinalIgnoreCase))
++				{
++					return Path.GetDirectoryName(cur);
++				}
++				cur = Path.GetDirectoryName(cur);
++			}
++		}
++		catch
++		{
++		}
++		try
++		{
++			string s = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Strata", "settings.json");
++			if (File.Exists(s))
++			{
++				string text = File.ReadAllText(s, Encoding.UTF8);
++				Match m = Regex.Match(text, "\"data_dir\"\\s*:\\s*\"((?:\\\\.|[^\"\\\\])*)\"");
++				if (m.Success)
++				{
++					string v = Regex.Unescape(m.Groups[1].Value);
++					if (v.Length > 0)
++					{
++						return v;
++					}
++				}
++			}
++		}
++		catch
++		{
++		}
++		return "";
++	}
++
++	public static string FindPack(string gguf)
++	{
++		try
++		{
++			string root = FindDataRoot(gguf);
++			if (root.Length == 0)
++			{
++				return "";
++			}
++			string packs = Path.Combine(root, "packs");
++			if (!Directory.Exists(packs))
++			{
++				return "";
++			}
++			string shardName = Path.GetFileName(gguf);
++			string best = "";
++			DateTime bestTime = DateTime.MinValue;
++			foreach (string dir in Directory.GetDirectories(packs))
++			{
++				bool hit = false;
++				foreach (string fn in new string[4] { "native_experts.txt", "compat-bf16.json", "conversions.json", "index.txt" })
++				{
++					string p = Path.Combine(dir, fn);
++					if (!File.Exists(p))
++					{
++						continue;
++					}
++					try
++					{
++						if (File.ReadAllText(p, Encoding.UTF8).IndexOf(shardName, StringComparison.OrdinalIgnoreCase) >= 0)
++						{
++							hit = true;
++							break;
++						}
++					}
++					catch
++					{
++					}
++				}
++				if (hit)
++				{
++					DateTime t = Directory.GetLastWriteTime(dir);
++					if (best.Length == 0 || t > bestTime)
++					{
++						best = dir;
++						bestTime = t;
++					}
++				}
++			}
++			return best;
++		}
++		catch
++		{
++			return "";
++		}
++	}
++
++	public static bool SetDisplayName(string configPath, string name)
++	{
++		try
++		{
++			if (string.IsNullOrEmpty(configPath) || !File.Exists(configPath))
++			{
++				return false;
++			}
++			string text = File.ReadAllText(configPath, Encoding.UTF8);
++			string esc = J(name);
++			Match m = Regex.Match(text, "\"display_name\"\\s*:\\s*\"(?:\\\\.|[^\"\\\\])*\"");
++			if (m.Success)
++			{
++				text = text.Substring(0, m.Index) + "\"display_name\": " + esc + text.Substring(m.Index + m.Length);
++			}
++			else
++			{
++				Match m2 = Regex.Match(text, "\"model_name\"\\s*:\\s*\"(?:\\\\.|[^\"\\\\])*\"");
++				if (m2.Success)
++				{
++					text = text.Substring(0, m2.Index) + m2.Value + ",\n \"display_name\": " + esc + text.Substring(m2.Index + m2.Length);
++				}
++				else
++				{
++					Match m3 = Regex.Match(text, "\\{");
++					if (!m3.Success)
++					{
++						return false;
++					}
++					text = text.Insert(m3.Index + 1, "\n \"display_name\": " + esc + ",");
++				}
++			}
++			File.Copy(configPath, configPath + ".bak-" + DateTime.Now.ToString("yyyyMMdd-HHmmss"), overwrite: true);
++			File.WriteAllText(configPath, text, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
++			return true;
++		}
++		catch
++		{
++			return false;
++		}
++	}
++
+ 	public static string Slug(string name)
+ 	{
+ 		string text = (name ?? "").ToLowerInvariant();
+@@ -4138,6 +4953,11 @@
+ 		string text = File.ReadAllText(templatePath);
+ 		StringBuilder stringBuilder = new StringBuilder();
+ 		notes = "";
++		if (string.IsNullOrEmpty(displayName))
++		{
++			displayName = ((g.Name.Length > 0) ? g.Name : Path.GetFileNameWithoutExtension(g.Path));
++		}
++		displayName = displayName.Trim();
+ 		string text2 = Slug(displayName);
+ 		string s = Path.Combine(Strata.StrataDir, "strata-" + text2 + ".log");
+ 		string text3 = ((g.Arch.Length > 0) ? g.Arch : Str(text, "arch"));
+@@ -4160,23 +4980,86 @@
+ 		{
+ 			num = 262144L;
+ 		}
++		bool qwen4 = text3.StartsWith("qwen4", StringComparison.OrdinalIgnoreCase);
+ 		string s2 = Str(text, "exe");
+-		if (text3.StartsWith("qwen4", StringComparison.OrdinalIgnoreCase) && Directory.Exists(Path.Combine(Strata.StrataDir, "engine-qwen4-v173")))
+-		{
+-			s2 = Path.Combine(Strata.StrataDir, "engine-qwen4-v173\\strata.exe");
++		if (qwen4)
++		{
++			string qwen4Engine = Path.Combine(Strata.StrataDir, "engine-qwen4-v173\\strata.exe");
++			if (File.Exists(qwen4Engine))
++			{
++				s2 = qwen4Engine;
++			}
+ 		}
+ 		List<string> list = new List<string>();
+-		list.Add("--native");
+-		list.Add(g.Path);
+-		list.Add("--max-context");
+-		list.Add(num.ToString(CultureInfo.InvariantCulture));
+-		list.Add("--prefill");
+-		list.Add("auto");
+-		list.Add("--mtp");
+-		list.Add("0");
+-		if (g.HasVision)
+-		{
+-			list.Add("--vision");
++		string pack = "";
++		if (qwen4)
++		{
++			pack = FindPack(g.Path);
++			string ple = FindPleShard(g.Path);
++			if (pack.Length == 0)
++			{
++				notes += "没有找到引用这个 GGUF 的 pack（" + FindDataRoot(g.Path) + "\\packs），配置里没有 --pack，生成后请补上；";
++			}
++			if (ple.Length == 0)
++			{
++				notes += "没有在同目录找到装 per_layer_token_embd.weight 的分片，配置里没有 --ple-gguf；";
++			}
++			list.Add("--pack");
++			list.Add(pack);
++			list.Add("--native");
++			list.Add(g.Path);
++			if (ple.Length > 0)
++			{
++				list.Add("--ple-gguf");
++				list.Add(ple);
++				list.Add("--ple-io");
++				list.Add("direct");
++			}
++			list.Add("--max-context");
++			list.Add(num.ToString(CultureInfo.InvariantCulture));
++			list.Add("--kv");
++			list.Add("q4_0");
++			if (num > 32768)
++			{
++				list.Add("--kv-resident");
++				list.Add("32768");
++			}
++			list.Add("--conversation-cache-mib");
++			list.Add("8192");
++			list.Add("--conversation-spill-mib");
++			list.Add("0");
++			list.Add("--prefill");
++			list.Add("auto");
++			string profile = Path.Combine(Strata.StrataDir, "data\\expert-profile-qwen4.bin");
++			list.Add("--expert-profile");
++			list.Add(profile);
++			list.Add("--expert-profile-save");
++			list.Add(profile);
++			list.Add("--expert-cache");
++			list.Add("auto");
++			list.Add("--spec");
++			list.Add("4");
++			list.Add("--spec-min-p");
++			list.Add("0.5");
++			if (g.HasVision)
++			{
++				list.Add("--vision");
++			}
++		}
++		else
++		{
++			list.Add("--native");
++			list.Add(g.Path);
++			list.Add("--max-context");
++			list.Add(num.ToString(CultureInfo.InvariantCulture));
++			list.Add("--prefill");
++			list.Add("auto");
++			list.Add("--mtp");
++			list.Add("0");
++			if (g.HasVision)
++			{
++				list.Add("--vision");
++			}
+ 		}
+ 		stringBuilder.Append("{\n");
+ 		stringBuilder.Append(" \"exe\": ").Append(J(s2)).Append(",\n");
+@@ -4219,6 +5102,8 @@
+ 		}
+ 		stringBuilder.Append(" \"cwd\": ").Append(J(text5)).Append(",\n");
+ 		stringBuilder.Append(" \"model_name\": ").Append(J(text2)).Append(",\n");
++		stringBuilder.Append(" \"display_name\": ").Append(J(displayName)).Append(",\n");
++		stringBuilder.Append(" \"aliases\": [").Append(J(displayName)).Append("],\n");
+ 		stringBuilder.Append(" \"arch\": ").Append(J(text3)).Append(",\n");
+ 		stringBuilder.Append(" \"log\": ").Append(J(s)).Append(",\n");
+ 		stringBuilder.Append(" \"port\": ").Append(port).Append(",\n");
+@@ -4234,14 +5119,34 @@
+ 			.Trim();
+ 		stringBuilder.Append(" \"lib_dirs\": [").Append(value).Append("]");
+ 		string text9 = Str(text, "tokenizer");
+-		if (text9.Length > 0 && Directory.Exists(text9) && string.Equals(Str(text, "arch"), g.Arch, StringComparison.OrdinalIgnoreCase))
++		if (qwen4 && pack.Length > 0)
++		{
++			string packTok = Path.Combine(pack, "tokenizer");
++			if (Directory.Exists(packTok))
++			{
++				text9 = packTok;
++				notes += "tokenizer 用 pack 里的；";
++			}
++		}
++		if (text9.Length > 0 && Directory.Exists(text9) && (qwen4 || string.Equals(Str(text, "arch"), g.Arch, StringComparison.OrdinalIgnoreCase)))
+ 		{
+ 			stringBuilder.Append(",\n \"tokenizer\": ").Append(J(text9));
+-			notes += "tokenizer 沿用模板（同 arch）；";
++			if (!qwen4)
++			{
++				notes += "tokenizer 沿用模板（同 arch）；";
++			}
+ 		}
+ 		if (g.HasVision)
+ 		{
+ 			string s3 = Path.Combine(Strata.StrataDir, "engine-cuda12\\strata-vision.exe");
++			if (qwen4)
++			{
++				string qwen4Vision = Path.Combine(Strata.StrataDir, "engine-qwen4-v173\\strata-vision.exe");
++				if (File.Exists(qwen4Vision))
++				{
++					s3 = qwen4Vision;
++				}
++			}
+ 			stringBuilder.Append(",\n \"vision\": {\n");
+ 			stringBuilder.Append("  \"exe\": ").Append(J(s3)).Append(",\n");
+ 			stringBuilder.Append("  \"mmproj\": ").Append(J(g.MmprojPath)).Append(",\n");
+@@ -4295,9 +5200,10 @@
+ 		Func<int, int> func = Theme.Px;
+ 		Text = "监控接口";
+ 		ClientSize = new Size(func(520), func(250));
+-		FormBorderStyle = FormBorderStyle.FixedDialog;
+-		MaximizeBox = false;
+-		MinimizeBox = false;
++		MinimumSize = new Size(func(420), func(240));
++		FormBorderStyle = FormBorderStyle.Sizable;
++		MaximizeBox = true;
++		MinimizeBox = true;
+ 		StartPosition = FormStartPosition.CenterParent;
+ 		BackColor = Theme.Bg;
+ 		Font = Theme.Ui;
+@@ -4316,11 +5222,15 @@
+ 		_auto.Text = "自适应（自动选择在线端口：" + PortListText() + "）";
+ 		_auto.ForeColor = Theme.Text;
+ 		_auto.BackColor = Theme.Bg;
++		_auto.AutoSize = false;
++		_auto.AutoEllipsis = true;
+ 		_auto.Checked = !flag;
+ 		_manual = new RadioButton();
+ 		_manual.Text = "指定接口地址";
+ 		_manual.ForeColor = Theme.Text;
+ 		_manual.BackColor = Theme.Bg;
++		_manual.AutoSize = false;
++		_manual.AutoEllipsis = true;
+ 		_manual.Checked = flag;
+ 		_url = new TextBox();
+ 		_url.Text = (flag ? current : "http://127.0.0.1:8086");
+@@ -4376,6 +5286,22 @@
+ 		_url.SetBounds(func(44), func(96), func(440), func(26));
+ 		flatButton2.SetBounds(func(280), func(196), func(100), func(34));
+ 		flatButton.SetBounds(func(390), func(196), func(100), func(34));
++		Action layout = delegate
++		{
++			int num = ClientSize.Width;
++			int num2 = ClientSize.Height;
++			_auto.SetBounds(func(24), func(24), Math.Max(func(100), num - func(48)), func(26));
++			_manual.SetBounds(func(24), func(62), Math.Max(func(100), num - func(48)), func(26));
++			_url.SetBounds(func(44), func(96), Math.Max(func(80), num - func(88)), func(26));
++			int y = num2 - func(54);
++			flatButton.SetBounds(num - func(130), y, func(100), func(34));
++			flatButton2.SetBounds(num - func(240), y, func(100), func(34));
++		};
++		Resize += delegate
++		{
++			layout();
++		};
++		layout();
+ 	}
+ 
+ 	[DllImport("dwmapi.dll")]
+@@ -4407,6 +5333,8 @@
+ 
+ 	private FlatButton _btnPick;
+ 
++	private FlatButton _btnRename;
++
+ 	private FlatButton _btnApi;
+ 
+ 	private FlatButton _btnDel;
+@@ -4419,9 +5347,21 @@
+ 
+ 	private SplitterBar _sp2;
+ 
++	private SplitterBar _spCol;
++
++	private SplitterBar _spConsole;
++
++	private SplitterBar _spLogMon;
++
+ 	private int _hMode = -1;
+ 
+ 	private int _hModel = -1;
++
++	private int _wLeft = -1;
++
++	private int _hConsole = -1;
++
++	private float _logRatio = 0.52f;
+ 
+ 	private string _modelRoot;
+ 
+@@ -4513,8 +5453,8 @@
+ 		AutoScaleMode = AutoScaleMode.None;
+ 		Text = "Strata 本地模型";
+ 		BackColor = Theme.Bg;
+-		ClientSize = new Size(P(1200), P(820));
+-		MinimumSize = new Size(P(1060), P(700));
++		ClientSize = new Size(P(1200), P(860));
++		MinimumSize = new Size(P(900), P(720));
+ 		StartPosition = FormStartPosition.CenterScreen;
+ 		Font = Theme.Ui;
+ 		DoubleBuffered = true;
+@@ -4598,6 +5538,14 @@
+ 		{
+ 			OnPickFolder();
+ 		};
++		_btnRename = new FlatButton();
++		_btnRename.Text = "重命名";
++		_btnRename.Kind = ButtonKind.Ghost;
++		_btnRename.Corner = 7;
++		_btnRename.Click += (object param0, EventArgs param1) =>
++		{
++			OnRenameModel();
++		};
+ 		_btnDel = new FlatButton();
+ 		_btnDel.Text = "删除";
+ 		_btnDel.Kind = ButtonKind.Ghost;
+@@ -4630,6 +5578,7 @@
+ 		};
+ 		_modelCard.Controls.Add(_btnRefresh);
+ 		_modelCard.Controls.Add(_btnPick);
++		_modelCard.Controls.Add(_btnRename);
+ 		_modelCard.Controls.Add(_btnDel);
+ 		_lblEmpty = new Label();
+ 		_lblEmpty.Text = "模型列表是空的\n（内置模型被移除过，或全部删掉了）";
+@@ -4727,8 +5676,40 @@
+ 		{
+ 			SaveLayout();
+ 		};
++		_spCol = new SplitterBar();
++		_spCol.SetVertical(true);
++		_spCol.Drag = (int dx) =>
++		{
++			DragLeftWidth(dx);
++		};
++		_spCol.Dropped = () =>
++		{
++			SaveLayout();
++		};
++		_spConsole = new SplitterBar();
++		_spConsole.Drag = (int dy) =>
++		{
++			DragConsoleHeight(dy);
++		};
++		_spConsole.Dropped = () =>
++		{
++			SaveLayout();
++		};
++		_spLogMon = new SplitterBar();
++		_spLogMon.SetVertical(true);
++		_spLogMon.Drag = (int dx) =>
++		{
++			DragLogWidth(dx);
++		};
++		_spLogMon.Dropped = () =>
++		{
++			SaveLayout();
++		};
+ 		Controls.Add(_sp1);
+ 		Controls.Add(_sp2);
++		Controls.Add(_spCol);
++		Controls.Add(_spConsole);
++		Controls.Add(_spLogMon);
+ 	}
+ 
+ 	private static Label MakeLabel(Font f, Color c)
+@@ -4771,8 +5752,8 @@
+ 			num = 96f;
+ 		}
+ 		Theme.Scale = num / 96f;
+-		ClientSize = new Size(P(1200), P(820));
+-		MinimumSize = new Size(P(1060), P(700));
++		ClientSize = new Size(P(1200), P(860));
++		MinimumSize = new Size(P(900), P(720));
+ 		if (_models != null)
+ 		{
+ 			_models.ItemHeight = P(66);
+@@ -4827,12 +5808,24 @@
+ 			return;
+ 		}
+ 		int num = P(22);
+-		int num2 = P(306);
+ 		int num3 = ClientSize.Width;
+ 		int num4 = ClientSize.Height;
+ 		int num5 = P(88);
+ 		int num6 = num4 - num5 - num;
+ 		int num7 = num;
++		// 左栏宽度：可拖动调节，同时保证右栏至少 P(420) 宽
++		int minLeft = P(360);
++		int maxLeft = Math.Min(P(640), Math.Max(minLeft, num3 - num7 - P(16) - num - P(420)));
++		int num2 = ((_wLeft > 0) ? _wLeft : minLeft);
++		if (num2 < minLeft)
++		{
++			num2 = minLeft;
++		}
++		if (num2 > maxLeft)
++		{
++			num2 = maxLeft;
++		}
++		_wLeft = num2;
+ 		int num8 = num7 + num2 + P(16);
+ 		int num9 = num3 - num8 - num;
+ 		_pill.SetBounds(num3 - num - P(140), P(30), P(140), P(30));
+@@ -4848,9 +5841,19 @@
+ 			num11 = Math.Max(P(140), num12);
+ 		}
+ 		_modeCard.SetBounds(num7, num10, num2, num11);
+-		_btnStart.SetBounds(P(16), P(46), P(128), P(42));
+-		_btnStop.SetBounds(P(152), P(46), P(128), P(42));
+-		_btnExit.SetBounds(P(16), P(100), P(264), P(34));
++		int numGap = P(8);
++		int numBtnW = (num2 - P(32) - numGap) / 2;
++		if (numBtnW < P(90))
++		{
++			numBtnW = P(90);
++		}
++		_btnStart.SetBounds(P(16), P(46), numBtnW, P(42));
++		_btnStop.SetBounds(P(16) + numBtnW + numGap, P(46), numBtnW, P(42));
++		_btnExit.SetBounds(P(16), P(100), num2 - P(32), P(34));
++		if (_spCol != null)
++		{
++			_spCol.SetBounds(num7 + num2 + P(3), num5, P(10), num6);
++		}
+ 		num10 += num11;
+ 		if (_sp1 != null)
+ 		{
+@@ -4879,9 +5882,18 @@
+ 		}
+ 		_modelCard.SetBounds(num7, num10, num2, num15);
+ 		int num16 = num2 - P(12);
+-		_btnDel.SetBounds(num16 - P(52), P(13), P(52), P(26));
+-		_btnRefresh.SetBounds(num16 - P(52) - P(56), P(13), P(52), P(26));
+-		_btnPick.SetBounds(num16 - P(52) - P(56) - P(80), P(13), P(76), P(26));
++		int numBtnGap = P(4);
++		int numDelW = P(44);
++		int numRefreshW = P(44);
++		int numRenameW = P(52);
++		int numPickW = P(92);
++		_btnDel.SetBounds(num16 - numDelW, P(13), numDelW, P(26));
++		num16 -= numDelW + numBtnGap;
++		_btnRefresh.SetBounds(num16 - numRefreshW, P(13), numRefreshW, P(26));
++		num16 -= numRefreshW + numBtnGap;
++		_btnRename.SetBounds(num16 - numRenameW, P(13), numRenameW, P(26));
++		num16 -= numRenameW + numBtnGap;
++		_btnPick.SetBounds(num16 - numPickW, P(13), numPickW, P(26));
+ 		_models.SetBounds(P(12), P(46), num2 - P(24), num15 - P(58));
+ 		bool flag = _models.Items.Count == 0;
+ 		_lblEmpty.Visible = flag;
+@@ -4909,12 +5921,52 @@
+ 		_lblRoot.SetBounds(P(16), P(64), num2 - P(32), P(18));
+ 		_lblPorts.SetBounds(P(16), P(84), num2 - P(32), P(18));
+ 		_lblEngine.SetBounds(P(16), P(104), num2 - P(32), P(18));
+-		int num18 = (int)((double)num6 * 0.47);
++		int numMinConsole = P(160);
++		int numMaxConsole = Math.Max(numMinConsole, num6 - P(14) - P(334));
++		int num18 = ((_hConsole > 0) ? _hConsole : (int)((double)num6 * 0.36));
++		if (num18 < numMinConsole)
++		{
++			num18 = numMinConsole;
++		}
++		if (num18 > numMaxConsole)
++		{
++			num18 = numMaxConsole;
++		}
++		_hConsole = num18;
+ 		_consoleCard.SetBounds(num8, num5, num9, num18);
+ 		_console.SetBounds(P(16), P(46), num9 - P(32), num18 - P(60));
++		if (_spConsole != null)
++		{
++			_spConsole.SetBounds(num8, num5 + num18 + P(3), num9, P(8));
++		}
+ 		int num19 = num5 + num18 + P(14);
+ 		int num20 = num6 - num18 - P(14);
+-		int num21 = (int)((double)(num9 - P(14)) * 0.52);
++		int numAvailW = num9 - P(14);
++		int numMinLog = P(200);
++		int numMinMon = P(220);
++		int num21;
++		if (numAvailW < numMinLog + numMinMon)
++		{
++			num21 = Math.Max(P(120), numAvailW / 2);
++		}
++		else
++		{
++			float logRatio = _logRatio;
++			if (logRatio < 0.05f || logRatio > 0.95f)
++			{
++				logRatio = 0.52f;
++			}
++			num21 = (int)((double)numAvailW * (double)logRatio);
++			if (num21 < numMinLog)
++			{
++				num21 = numMinLog;
++			}
++			if (num21 > numAvailW - numMinMon)
++			{
++				num21 = numAvailW - numMinMon;
++			}
++			_logRatio = (float)num21 / (float)numAvailW;
++		}
+ 		_logCard.SetBounds(num8, num19, num21, num20);
+ 		_log.SetBounds(P(16), P(46), num21 - P(32), num20 - P(60));
+ 		int num22 = num8 + num21 + P(14);
+@@ -4922,6 +5974,10 @@
+ 		_monCard.SetBounds(num22, num19, num23, num20);
+ 		_btnApi.SetBounds(num23 - P(74), P(13), P(60), P(26));
+ 		_mon.SetBounds(P(14), P(42), num23 - P(28), num20 - P(54));
++		if (_spLogMon != null)
++		{
++			_spLogMon.SetBounds(num22 - P(11), num19, P(8), num20);
++		}
+ 		Card[] array = new Card[7] { _modeCard, _modelCard, _hintCard, _envCard, _consoleCard, _logCard, _monCard };
+ 		for (int i = 0; i < array.Length; i++)
+ 		{
+@@ -4970,13 +6026,81 @@
+ 		}
+ 	}
+ 
++	// 左栏与右栏之间的竖向分栏条（左右拖动）；左栏最小 P(360)，右栏至少 P(420)
++	private void DragLeftWidth(int dx)
++	{
++		int minLeft = P(360);
++		int maxLeft = Math.Min(P(640), Math.Max(minLeft, ClientSize.Width - P(22) - P(16) - P(22) - P(420)));
++		int num = ((_wLeft > 0) ? _wLeft : minLeft) + dx;
++		if (num < minLeft)
++		{
++			num = minLeft;
++		}
++		if (num > maxLeft)
++		{
++			num = maxLeft;
++		}
++		if (num != _wLeft)
++		{
++			_wLeft = num;
++			LayoutAll();
++		}
++	}
++
++	// 控制台与下方日志/监控之间的横向分栏条（上下拖动）
++	private void DragConsoleHeight(int dy)
++	{
++		int num = ClientSize.Height - P(88) - P(22);
++		int num2 = P(160);
++		int num3 = Math.Max(num2, num - P(14) - P(334));
++		int num4 = ((_hConsole > 0) ? _hConsole : _consoleCard.Height) + dy;
++		if (num4 < num2)
++		{
++			num4 = num2;
++		}
++		if (num4 > num3)
++		{
++			num4 = num3;
++		}
++		if (num4 != _hConsole)
++		{
++			_hConsole = num4;
++			LayoutAll();
++		}
++	}
++
++	// 日志与监控之间的竖向分栏条（左右拖动）
++	private void DragLogWidth(int dx)
++	{
++		int left = ((_wLeft > 0) ? _wLeft : P(360));
++		int rightW = ClientSize.Width - (P(22) + left + P(16)) - P(22);
++		int availW = rightW - P(14);
++		int minLog = P(200);
++		int minMon = P(220);
++		int maxLog = Math.Max(minLog, availW - minMon);
++		int num = _logCard.Width + dx;
++		if (num < minLog)
++		{
++			num = minLog;
++		}
++		if (num > maxLog)
++		{
++			num = maxLog;
++		}
++		if (num != _logCard.Width && availW > 0)
++		{
++			_logRatio = (float)num / (float)availW;
++			LayoutAll();
++		}
++	}
++
+ 	private void SaveLayout()
+ 	{
+ 		try
+ 		{
+ 			Directory.CreateDirectory(Path.GetDirectoryName(LayoutFile));
+ 			float num = ((Theme.Scale > 0f) ? Theme.Scale : 1f);
+-			string contents = "mode=" + (int)Math.Round((float)_modeCard.Height / num) + ";model=" + (int)Math.Round((float)_modelCard.Height / num) + "\n";
++			string contents = "mode=" + (int)Math.Round((float)_modeCard.Height / num) + ";model=" + (int)Math.Round((float)_modelCard.Height / num) + ";left=" + (int)Math.Round((float)Math.Max(0, _wLeft) / num) + ";console=" + (int)Math.Round((float)Math.Max(0, _hConsole) / num) + ";log=" + (int)Math.Round(_logRatio * 100f) + "\n";
+ 			File.WriteAllText(LayoutFile, contents, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+ 		}
+ 		catch
+@@ -5011,6 +6135,18 @@
+ 					{
+ 						_hModel = P(result);
+ 					}
++					else if (text2 == "left")
++					{
++						_wLeft = P(result);
++					}
++					else if (text2 == "console")
++					{
++						_hConsole = P(result);
++					}
++					else if (text2 == "log" && result >= 10 && result <= 90)
++					{
++						_logRatio = (float)result / 100f;
++					}
+ 				}
+ 			}
+ 		}
+@@ -5029,7 +6165,7 @@
+ 			graphics.DrawImage(_appIcon, new Rectangle(P(22), P(22), P(44), P(44)));
+ 		}
+ 		TextRenderer.DrawText(graphics, "Strata 本地模型", Theme.Title, new Rectangle(P(80), P(20), P(460), P(30)), Theme.Text, TextFormatFlags.VerticalCenter);
+-		TextRenderer.DrawText(graphics, "本地大模型 · 启动 / 切换 / 卸载", Theme.UiSmall, new Rectangle(P(82), P(52), P(460), P(18)), Theme.Muted, TextFormatFlags.VerticalCenter);
++		TextRenderer.DrawText(graphics, "本地大模型 · 启动 / 切换 / 卸载 · v1.0.4", Theme.UiSmall, new Rectangle(P(82), P(52), P(460), P(18)), Theme.Muted, TextFormatFlags.VerticalCenter);
+ 	}
+ 
+ 	private void DoStart()
+@@ -6069,15 +7205,77 @@
+ 		{
+ 		}
+ 		foundModel.Shards = 1;
+-		TryAddModel(foundModel);
+-	}
+-
+-	private void TryAddModel(FoundModel fm)
++		TryAddModel(foundModel, null);
++	}
++
++	private static string DefaultNameOf(FoundModel fm, ModelConfig mc)
++	{
++		if (mc != null && !string.IsNullOrEmpty(mc.DisplayName))
++		{
++			return mc.DisplayName;
++		}
++		if (mc != null && !string.IsNullOrEmpty(mc.ModelName))
++		{
++			return Strata.Prettify(mc.ModelName);
++		}
++		return Strata.Prettify(fm.Name);
++	}
++
++	private void OnRenameModel()
++	{
++		if (!(_models.SelectedItem is ModelInfo modelInfo))
++		{
++			return;
++		}
++		using NameDialog nameDialog = new NameDialog("重命名模型", "模型名称（可以自由填写，空格、连字符、中文都可以）", modelInfo.Name);
++		if (nameDialog.ShowDialog(this) != DialogResult.OK)
++		{
++			return;
++		}
++		string text = nameDialog.ModelName;
++		if (text.Length == 0)
++		{
++			MessageBox.Show(this, "名称不能为空。", "重命名模型", MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
++			return;
++		}
++		bool flag = false;
++		if (!string.IsNullOrEmpty(modelInfo.ConfigPath) && File.Exists(modelInfo.ConfigPath))
++		{
++			flag = ConfigGen.SetDisplayName(modelInfo.ConfigPath, text);
++		}
++		modelInfo.Name = text;
++		if (modelInfo.Removable)
++		{
++			SaveAddedModels();
++		}
++		_models.Refresh();
++		if (flag)
++		{
++			AppendConsole("[重命名] " + text + "（已写入配置 " + Path.GetFileName(modelInfo.ConfigPath) + " 的 display_name）", Theme.Ok);
++			AppendLog("重命名模型：" + text);
++		}
++		else
++		{
++			AppendConsole("[重命名] " + text + "（配置文件不存在或写入失败，只在本次列表生效）", Theme.Warn);
++			AppendLog("重命名模型（未持久化）：" + text);
++		}
++	}
++
++	private void TryAddModel(FoundModel fm, string wantedName)
+ 	{
+ 		AppendConsole("");
+ 		AppendConsole("══ 校验模型：" + fm.Name + " ══", Theme.Accent);
+ 		AppendConsole("│ " + fm.Path + "   " + fm.SizeText, Theme.ConsoleDim);
++		if (wantedName == null)
++		{
++			wantedName = "";
++		}
++		wantedName = wantedName.Trim();
+ 		ModelConfig modelConfig = ModelSupport.Find(fm);
++		if (wantedName.Length == 0)
++		{
++			wantedName = DefaultNameOf(fm, modelConfig);
++		}
+ 		if (modelConfig == null)
+ 		{
+ 			AppendConsole("[未找到配置] " + fm.Name + "：" + Strata.StrataDir + "\\strata-*.json 里没有引用它的配置。", Theme.Warn);
+@@ -6096,8 +7294,27 @@
+ 				return;
+ 			}
+ 			int port = ConfigGen.FreePort(8090);
+-			string contents = ConfigGen.Generate(text, ggufInfo, fm.Name, port, out var notes);
+-			string text2 = Path.Combine(Strata.StrataDir, "strata-" + ConfigGen.Slug(fm.Name) + ".json");
++			string contents = ConfigGen.Generate(text, ggufInfo, wantedName, port, out var notes);
++			string basePath = Path.Combine(Strata.StrataDir, "strata-" + ConfigGen.Slug(wantedName));
++			string text2 = basePath + ".json";
++			int suffix = 1;
++			while (File.Exists(text2))
++			{
++				string existing = "";
++				try
++				{
++					existing = File.ReadAllText(text2, Encoding.UTF8);
++				}
++				catch
++				{
++				}
++				if (existing.IndexOf(Path.GetFileName(fm.File), StringComparison.OrdinalIgnoreCase) >= 0)
++				{
++					break;
++				}
++				suffix++;
++				text2 = basePath + "-" + suffix + ".json";
++			}
+ 			try
+ 			{
+ 				Directory.CreateDirectory(Strata.StrataDir);
+@@ -6133,12 +7350,33 @@
+ 				return;
+ 			}
+ 		}
++		string shownName = ((modelConfig.DisplayName.Length > 0) ? modelConfig.DisplayName : Strata.Prettify((modelConfig.ModelName.Length > 0) ? modelConfig.ModelName : fm.Name));
++		if (wantedName.Length > 0 && !string.Equals(wantedName, shownName, StringComparison.Ordinal) && !string.IsNullOrEmpty(modelConfig.Path) && File.Exists(modelConfig.Path))
++		{
++			if (ConfigGen.SetDisplayName(modelConfig.Path, wantedName))
++			{
++				modelConfig.DisplayName = wantedName;
++				shownName = wantedName;
++				AppendConsole("│ 显示名称：" + wantedName, Theme.Ok);
++			}
++		}
+ 		foreach (ModelInfo item in Strata.All)
+ 		{
+ 			if (string.Equals(item.ConfigPath, modelConfig.Path, StringComparison.OrdinalIgnoreCase))
+ 			{
+-				AppendConsole("[已在列表] " + fm.Name + " 对应 " + Path.GetFileName(modelConfig.Path) + "，无需重复添加。", Theme.Warn);
+-				AppendLog("已在列表：" + fm.Name);
++				if (!string.Equals(item.Name, shownName, StringComparison.Ordinal))
++				{
++					item.Name = shownName;
++					SaveAddedModels();
++					_models.Invalidate();
++					AppendConsole("[已重命名] " + shownName + " 对应 " + Path.GetFileName(modelConfig.Path), Theme.Ok);
++					AppendLog("重命名模型：" + shownName);
++				}
++				else
++				{
++					AppendConsole("[已在列表] " + fm.Name + " 对应 " + Path.GetFileName(modelConfig.Path) + "，无需重复添加。", Theme.Warn);
++					AppendLog("已在列表：" + fm.Name);
++				}
+ 				return;
+ 			}
+ 		}
+@@ -6151,7 +7389,7 @@
+ 				return;
+ 			}
+ 		}
+-		ModelInfo modelInfo = new ModelInfo(Path.GetFileNameWithoutExtension(modelConfig.Path).Replace("strata-", ""), string.IsNullOrEmpty(modelConfig.ModelName) ? fm.Name : modelConfig.ModelName, modelConfig.ModelRef, "http://127.0.0.1:" + modelConfig.Port + "/v1", modelConfig.Port, "新增", fm.SizeText + " · " + fm.Shards + " 片", null);
++		ModelInfo modelInfo = new ModelInfo(Path.GetFileNameWithoutExtension(modelConfig.Path).Replace("strata-", ""), shownName, modelConfig.ModelRef, "http://127.0.0.1:" + modelConfig.Port + "/v1", modelConfig.Port, "新增", fm.SizeText + " · " + fm.Shards + " 片", null);
+ 		modelInfo.ConfigPath = modelConfig.Path;
+ 		modelInfo.LogPath = modelConfig.Log;
+ 		modelInfo.Removable = true;
+@@ -6214,7 +7452,18 @@
+ 					using ScanDialog scanDialog = new ScanDialog(root, list);
+ 					if (scanDialog.ShowDialog(this) == DialogResult.OK && scanDialog.Selected != null)
+ 					{
+-						TryAddModel(scanDialog.Selected);
++						FoundModel foundModel = scanDialog.Selected;
++						ModelConfig modelConfig = ModelSupport.Find(foundModel);
++						string text = DefaultNameOf(foundModel, modelConfig);
++						using NameDialog nameDialog = new NameDialog("模型名称", "给这个模型起个名字（可以自由填写）", text);
++						if (nameDialog.ShowDialog(this) == DialogResult.OK && nameDialog.ModelName.Length > 0)
++						{
++							TryAddModel(foundModel, nameDialog.ModelName);
++						}
++						else
++						{
++							AppendConsole("[取消] 没有添加模型。", Theme.Muted);
++						}
+ 					}
+ 				}));
+ 			}
+@@ -6253,3 +7502,4 @@
+ 		TextRenderer.DrawText(graphics, text2, Theme.UiSmall, rectangle, color, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+ 	}
+ }
++

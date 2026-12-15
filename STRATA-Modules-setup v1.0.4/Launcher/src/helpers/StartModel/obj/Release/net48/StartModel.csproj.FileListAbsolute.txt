@@ -1,0 +1,17 @@
+E:\STB 2 DEEPSEEK WORKPLACE CLSTHA\STRATA-Modules-setup\Launcher\src\helpers\StartModel\bin\Release\net48\Strata启动模型.exe.config
+E:\STB 2 DEEPSEEK WORKPLACE CLSTHA\STRATA-Modules-setup\Launcher\src\helpers\StartModel\bin\Release\net48\Strata启动模型.exe
+E:\STB 2 DEEPSEEK WORKPLACE CLSTHA\STRATA-Modules-setup\Launcher\src\helpers\StartModel\bin\Release\net48\Strata启动模型.pdb
+E:\STB 2 DEEPSEEK WORKPLACE CLSTHA\STRATA-Modules-setup\Launcher\src\helpers\StartModel\obj\Release\net48\StartModel.csproj.AssemblyReference.cache
+E:\STB 2 DEEPSEEK WORKPLACE CLSTHA\STRATA-Modules-setup\Launcher\src\helpers\StartModel\obj\Release\net48\StartModel.GeneratedMSBuildEditorConfig.editorconfig
+E:\STB 2 DEEPSEEK WORKPLACE CLSTHA\STRATA-Modules-setup\Launcher\src\helpers\StartModel\obj\Release\net48\StartModel.csproj.CoreCompileInputs.cache
+E:\STB 2 DEEPSEEK WORKPLACE CLSTHA\STRATA-Modules-setup\Launcher\src\helpers\StartModel\obj\Release\net48\Strata启动模型.exe
+E:\STB 2 DEEPSEEK WORKPLACE CLSTHA\STRATA-Modules-setup\Launcher\src\helpers\StartModel\obj\Release\net48\Strata启动模型.pdb
+C:\STRATA-Modules-setup\STRATA-Modules-setup v1.0.4\Launcher\src\helpers\StartModel\bin\Release\net48\Strata启动模型.exe.config
+C:\STRATA-Modules-setup\STRATA-Modules-setup v1.0.4\Launcher\src\helpers\StartModel\bin\Release\net48\Strata启动模型.exe
+C:\STRATA-Modules-setup\STRATA-Modules-setup v1.0.4\Launcher\src\helpers\StartModel\bin\Release\net48\Strata启动模型.pdb
+C:\STRATA-Modules-setup\STRATA-Modules-setup v1.0.4\Launcher\src\helpers\StartModel\obj\Release\net48\StartModel.csproj.AssemblyReference.cache
+C:\STRATA-Modules-setup\STRATA-Modules-setup v1.0.4\Launcher\src\helpers\StartModel\obj\Release\net48\Strata启动模型.exe.config
+C:\STRATA-Modules-setup\STRATA-Modules-setup v1.0.4\Launcher\src\helpers\StartModel\obj\Release\net48\StartModel.GeneratedMSBuildEditorConfig.editorconfig
+C:\STRATA-Modules-setup\STRATA-Modules-setup v1.0.4\Launcher\src\helpers\StartModel\obj\Release\net48\StartModel.csproj.CoreCompileInputs.cache
+C:\STRATA-Modules-setup\STRATA-Modules-setup v1.0.4\Launcher\src\helpers\StartModel\obj\Release\net48\Strata启动模型.exe
+C:\STRATA-Modules-setup\STRATA-Modules-setup v1.0.4\Launcher\src\helpers\StartModel\obj\Release\net48\Strata启动模型.pdb
